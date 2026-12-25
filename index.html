@@ -95,6 +95,13 @@ td.ed>input:focus,td.ed>textarea:focus{background:var(--paper)}
 tr.new>td:not(.auto){background:color-mix(in srgb,var(--accent) 9%,var(--paper))}
 .save{border:0;border-radius:4px;background:var(--accent);color:var(--on-accent);font-weight:700;cursor:pointer;padding:2px 10px}
 ::placeholder{color:var(--muted);opacity:.65}
+#project{max-width:220px;cursor:pointer}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);padding:20px;width:min(340px,calc(100% - 32px))}
+dialog::backdrop{background:#0008}
+dialog form{display:flex;flex-direction:column;gap:10px}
+dialog input{border:1px solid var(--line);border-radius:6px;padding:7px 9px;background:var(--paper);color:var(--ink)}
+dialog p{margin:0;min-height:1.45em;color:var(--muted)}
+dialog div{display:flex;justify-content:flex-end;gap:8px}
 @media (max-width:800px){aside{position:fixed;inset:0;width:auto;z-index:20}.stick{position:static}tr.frozen>.stick{position:sticky;z-index:3}}
 #gate{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px}
 #gate form{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:24px;width:min(340px,100%);display:flex;flex-direction:column;gap:12px}
@@ -112,7 +119,8 @@ tr.new>td:not(.auto){background:color-mix(in srgb,var(--accent) 9%,var(--paper))
 </form></div>
 <div class="bar">
   <span class="icon" aria-hidden="true"></span><h1>Sprint Dev Q&amp;A Log - UXUI</h1>
-  <button class="btn primary" id="add" type="button">+ เพิ่มคำถาม</button>
+  <select class="btn" id="project" aria-label="เลือกโปรเจกต์ที่จะดู"></select>
+  <button class="btn primary" id="new-project" type="button">New Project</button>
   <button class="btn" id="export" type="button">Export Excel</button>
   <button class="btn" id="logout" type="button" hidden>ออกจากระบบ</button>
 </div>
@@ -134,6 +142,7 @@ tr.new>td:not(.auto){background:color-mix(in srgb,var(--accent) 9%,var(--paper))
           <label>Feature<select id="q-feature"></select></label>
           <label>Sprint<input id="q-sprint"></label>
           <label>คำถามที่เกี่ยวข้อง<input id="q-related"></label>
+          <label class="wide">Project<select id="q-project"></select></label>
           <label class="wide">Jira Link<input id="q-jira"></label>
           <label>วันที่ปิด (เลือกเมื่อปิดคำถาม)<input id="q-closed" type="date"></label>
           <label class="wide">Remark<textarea id="q-remark"></textarea></label>
@@ -167,6 +176,13 @@ tr.new>td:not(.auto){background:color-mix(in srgb,var(--accent) 9%,var(--paper))
   </aside>
 </main>
 <div id="fmenu" hidden></div>
+<dialog id="pd" aria-labelledby="pd-title"><form id="pf" autocomplete="off">
+  <b id="pd-title">New Project</b>
+  <label for="pd-name">ชื่อโปรเจกต์</label>
+  <input id="pd-name" maxlength="50" placeholder="พิมพ์ชื่อโปรเจกต์">
+  <p id="pd-error" role="status"></p>
+  <div><button class="btn" id="pd-cancel" type="button">ยกเลิก</button> <button class="btn primary" type="submit">สร้าง</button></div>
+</form></dialog>
 <footer><nav id="tabs" role="tablist"></nav><span id="count"></span></footer>
 
 <script type="module" src="app-firebase.js"></script>
@@ -181,6 +197,7 @@ const FTYPE = [["Screenshot แชท","gray"],["Figma","purple"],["UX Writing",
 const ANSWER = ["ตอบ Dev","Final Answer"];
 const NOANSWER = "— ยังไม่ตอบ —";
 const GUIDE = [
+  ["0. โปรเจกต์","กด New Project เพื่อสร้าง แล้วเลือกจาก dropdown ด้านบนว่าจะดูโปรเจกต์ไหน คำถามที่พิมพ์ตอนเลือกโปรเจกต์อยู่จะเข้าโปรเจกต์นั้น คำถามเดิมย้ายได้ที่คอลัมน์ Project"],
   ["1. มีคำถามใหม่","พิมพ์คำถามในแถวว่างถัดไป (แถวสีอ่อน) ID จะรันให้อัตโนมัติ แล้วกรอกผู้ถาม Designer และวางลิงก์การ์ดในช่อง Jira Link ได้ในตารางเลย (Shift+Enter ขึ้นบรรทัดใหม่)"],
   ["2. ปรึกษา / ตอบ / ถามต่อ","แท็บ Replies กรอกแถวว่างแล้วกด บันทึก (หรือกดที่ ID ในตารางเพื่อเปิดแผงด้านข้าง) 1 รอบต่อ 1 แถว ของเก่าแก้ทับไม่ได้"],
   ["3. คำตอบเปลี่ยน","เพิ่มรอบ Final Answer ใหม่ แท็บ Questions จะดึงรอบล่าสุดมาแสดง คำตอบเก่ายังอยู่ในประวัติ"],
@@ -192,11 +209,11 @@ const GUIDE = [
   ["เรื่อง ID","ในเว็บนี้ ID ผูกกับคำถามถาวร กรองแล้วเลขไม่เลื่อน ในไฟล์ Excel แถวใหม่ใช้สูตรรันเลข จึงห้ามเรียง ลบ หรือแทรกแถวกลางตาราง เพราะเลขของแถวใหม่จะเลื่อน"]];
 
 /* [letter, header, width px, flags] flags: a = formula column, w = wraps */
-const QCOLS = [["A","ID",64,"a"],["B","คำถาม",340,"w"],["C","Status",160],["D","Designer (Owner)",120],["E","Jira Link",180],["F","เปิด Jira",90,"a"],["G","Priority",126],["H","ผู้ถาม (Dev)",160],["I","วันที่ถาม",136],["J","Feature",135],["K","Sprint",150],["L","คำตอบล่าสุด",340,"aw"],["M","ผู้ตอบ",96,"a"],["N","วันที่ตอบ",120,"a"],["O","จำนวนรอบ",96,"a"],["P","ไฟล์แนบ",96,"a"],["Q","อายุ (วัน)",96,"a"],["R","คำถามที่เกี่ยวข้อง",130],["S","วันที่ปิด",136],["T","Remark",300,"w"]];
+const QCOLS = [["A","ID",64,"a"],["B","คำถาม",340,"w"],["C","Status",160],["D","Designer (Owner)",120],["E","Jira Link",180],["F","เปิด Jira",90,"a"],["G","Priority",126],["H","ผู้ถาม (Dev)",160],["I","วันที่ถาม",136],["J","Feature",135],["K","Sprint",150],["L","คำตอบล่าสุด",340,"aw"],["M","ผู้ตอบ",96,"a"],["N","วันที่ตอบ",120,"a"],["O","จำนวนรอบ",96,"a"],["P","ไฟล์แนบ",96,"a"],["Q","อายุ (วัน)",96,"a"],["R","คำถามที่เกี่ยวข้อง",130],["S","วันที่ปิด",136],["T","Remark",300,"w"],["U","Project",170]];
 const RCOLS = [["A","ID คำถาม",90],["B","ประเภท",140],["C","รายละเอียด",400,"w"],["D","ผู้ตอบ / ผู้บันทึก",130],["E","วันที่",136],["F","รอใครต่อ",130],["G","ลิงก์อ้างอิง",160],["H","รอบที่",70,"a"],["I","คำถาม (อัตโนมัติ)",300,"a"]];
 const FCOLS = [["A","ID คำถาม",90],["B","ประเภทเอกสาร",160],["C","ชื่อ / คำอธิบาย",300,"w"],["D","ลิงก์ (Drive, Figma, Confluence, Teams)",300],["E","ผู้แนบ",120],["F","วันที่แนบ",136],["G","",80]];
 const HW = [80,420,130,120,110,24,140,220,220];
-const QFIELDS = ["text","status","priority","designer","dev","asked","feature","sprint","related","jira","closed","remark"];
+const QFIELDS = ["text","status","priority","designer","dev","asked","feature","sprint","related","jira","closed","remark","project"];
 const RKEYS = ["qid","type","detail","by","date","waiting","link"], FKEYS = ["qid","type","name","link","by","date"];
 
 const $ = id => document.getElementById(id);
@@ -210,9 +227,16 @@ const jiraKey = u => { const m = u.match(/(?:browse\/|selectedIssue=|issues\/)([
 const link = (u, text) => safeUrl(u) ? el("a",{href:safeUrl(u),target:"_blank",rel:"noopener",textContent:text || u}) : (u || "");
 
 /* ---------- data & formulas ---------- */
-let db = null, downloads = null, state = {questions:[], replies:[], files:[]};
-const loaded = {questions:false, replies:false, files:false};
+let db = null, downloads = null, state = {questions:[], replies:[], files:[], projects:[]};
+let project = "all"; /* "all", "none" or a project id */
+const loaded = {questions:false, replies:false, files:false, projects:false};
 const findQ = id => state.questions.find(q => q.id === id);
+const projectName = id => state.projects.find(p => p.id === id)?.name || "";
+const inProject = (q, p = project) => p === "all" || (p === "none" ? !projectName(q.project) : q.project === p);
+/* what the current project shows */
+const qList = () => state.questions.filter(q => inProject(q));
+const rList = () => project === "all" ? state.replies : state.replies.filter(r => { const q = findQ(r.qid); return q && inProject(q); });
+const fList = () => project === "all" ? state.files : state.files.filter(f => { const q = findQ(f.qid); return q && inProject(q); });
 const repliesOf = id => state.replies.filter(r => r.qid === id);
 const filesOf = id => state.files.filter(f => f.qid === id);
 function derive(q){
@@ -222,10 +246,10 @@ function derive(q){
   return {answer: last ? last.detail : NOANSWER, answerBy: last ? (last.by || "") : "", answerDate: last ? (last.date || "") : "",
     rounds: reps.length, files: filesOf(q.id).length, age, late: age !== "" && age > 2 && q.status !== "Solved"};
 }
-const summary = () => { const s = state.questions.filter(q => q.status === "Solved").length; return "คำถามค้าง " + (state.questions.length - s) + " ข้อ  •  ปิดแล้ว " + s + " ข้อ"; };
+const summary = () => { const list = qList(), s = list.filter(q => q.status === "Solved").length; return "คำถามค้าง " + (list.length - s) + " ข้อ  •  ปิดแล้ว " + s + " ข้อ"; };
 /* plain text of a Questions cell, used for display and filtering */
 function qText(q, d, col){
-  return {A:q.id,B:q.text,C:q.status,D:q.designer,E:q.jira,F:safeUrl(q.jira) ? jiraKey(q.jira) + " ↗" : "",G:q.priority,H:q.dev,I:fmtDate(q.asked),J:q.feature,K:q.sprint,L:d.answer,M:d.answerBy,N:fmtDate(d.answerDate),O:String(d.rounds),P:String(d.files),Q:String(d.age),R:q.related,S:fmtDate(q.closed),T:q.remark}[col] || "";
+  return {A:q.id,B:q.text,C:q.status,D:q.designer,E:q.jira,F:safeUrl(q.jira) ? jiraKey(q.jira) + " ↗" : "",G:q.priority,H:q.dev,I:fmtDate(q.asked),J:q.feature,K:q.sprint,L:d.answer,M:d.answerBy,N:fmtDate(d.answerDate),O:String(d.rounds),P:String(d.files),Q:String(d.age),R:q.related,S:fmtDate(q.closed),T:q.remark,U:projectName(q.project)}[col] || "";
 }
 
 /* ---------- notices & writes ---------- */
@@ -275,7 +299,7 @@ function twoClick(btn, label, fn){
 /* ---------- grid ---------- */
 let tab = "questions", hid = "", filters = {};
 let panel = null; /* {mode:"q"|"reply"|"file", id} */
-const TABS = [["questions","Questions"],["replies","Replies"],["files","Files"],["history","History"],["guide","Guide"]];
+const TABS = [["projects","Projects"],["questions","Questions"],["replies","Replies"],["files","Files"],["history","History"],["guide","Guide"]];
 const td = (content, cls, extra) => el("td", Object.assign({className:cls || ""}, extra), content);
 const pill = (list, v) => el("span",{className:"pill " + colorOf(list, v),textContent:v || ""});
 function pillSelect(list, value, label, onchange){
@@ -322,7 +346,9 @@ let drafts = {q:{}, r:{}, f:{}}, creating = false;
 const rowKey = c => c.closest("tr").dataset.k;
 function cellInput(kind, value, label, onchange, hint){
   let c;
-  if (Array.isArray(kind)){
+  if (kind === "project"){
+    c = el("select",{className:"pill"}, ...[["", hint || "เลือก Project"], ...state.projects.map(p => [p.id, p.name])].map(([v,t]) => el("option",{value:v,textContent:t,defaultSelected:v === (value || "")})));
+  } else if (Array.isArray(kind)){
     c = el("select",{className:"pill " + colorOf(kind, value)}, ...["",...kind.map(x => x[0])].map(v => el("option",{value:v,textContent:v || hint || "เลือก",defaultSelected:v === (value || "")})));
   } else if (kind === "area"){
     c = el("textarea",{rows:Math.max(1, (value || "").split("\n").length),defaultValue:value || "",placeholder:hint || ""});
@@ -340,11 +366,11 @@ function cellInput(kind, value, label, onchange, hint){
   c.addEventListener("change", () => onchange(c.value, c));
   return c;
 }
-const HINT = {text:"พิมพ์คำถาม",status:"เลือก Status",designer:"ชื่อ Designer",jira:"วางลิงก์การ์ด Jira",priority:"เลือก Priority",dev:"ชื่อ Dev ที่ถาม",asked:"เลือกวันที่ถาม",feature:"เลือก Feature",sprint:"เลข Sprint",related:"ID เช่น Q-001",closed:"เลือกวันที่ปิด",remark:"หมายเหตุเพิ่มเติม"};
+const HINT = {text:"พิมพ์คำถาม",status:"เลือก Status",designer:"ชื่อ Designer",jira:"วางลิงก์การ์ด Jira",priority:"เลือก Priority",dev:"ชื่อ Dev ที่ถาม",asked:"เลือกวันที่ถาม",feature:"เลือก Feature",sprint:"เลข Sprint",related:"ID เช่น Q-001",closed:"เลือกวันที่ปิด",remark:"หมายเหตุเพิ่มเติม",project:"เลือก Project"};
 const RHINT = {type:"เลือกประเภท",detail:"พิมพ์คำตอบหรือรายละเอียด",by:"ชื่อผู้ตอบ",date:"เลือกวันที่",waiting:"รอใครตอบต่อ",link:"วางลิงก์อ้างอิง"};
 const FHINT = {type:"เลือกประเภทเอกสาร",name:"ชื่อหรือคำอธิบายไฟล์",link:"วางลิงก์ไฟล์",by:"ชื่อผู้แนบ",date:"เลือกวันที่แนบ"};
-const QEDIT = {B:["text","area"],C:["status",STATUS],D:["designer","text"],E:["jira","text"],G:["priority",PRIORITY],H:["dev","text"],I:["asked","date"],J:["feature",FEATURE],K:["sprint","text"],R:["related","text"],S:["closed","date"],T:["remark","area"]};
-const newQuestion = () => Object.assign(Object.fromEntries(QFIELDS.map(f => [f, ""])), {status:"รอตอบ", asked:today()}, drafts.q);
+const QEDIT = {B:["text","area"],C:["status",STATUS],D:["designer","text"],E:["jira","text"],G:["priority",PRIORITY],H:["dev","text"],I:["asked","date"],J:["feature",FEATURE],K:["sprint","text"],R:["related","text"],S:["closed","date"],T:["remark","area"],U:["project","project"]};
+const newQuestion = () => Object.assign(Object.fromEntries(QFIELDS.map(f => [f, ""])), {status:"รอตอบ", asked:today(), project:projectName(project) ? project : ""}, drafts.q);
 function editQ(field, value, c){
   const id = rowKey(c);
   if (id !== "new") return saveQ(id, field, value);
@@ -380,7 +406,7 @@ function draftCell(group, key, kind, label, hint = (group === "r" ? RHINT : FHIN
 }
 function idSelect(group){
   const value = drafts[group].qid || "";
-  const c = el("select",null, ...["",...state.questions.map(q => q.id)].map(v => el("option",{value:v,textContent:v || "เลือก ID",defaultSelected:v === value})));
+  const c = el("select",null, ...["",...qList().map(q => q.id)].map(v => el("option",{value:v,textContent:v || "เลือก ID",defaultSelected:v === value})));
   c.setAttribute("aria-label","ID คำถาม");
   c.addEventListener("change", () => { drafts[group].qid = c.value; later(); });
   return c;
@@ -414,12 +440,12 @@ function emptyRows(rows, cols, from, start, drops){
 
 function drawQuestions(){
   const focused = document.activeElement?.closest?.("#sheet tr")?.dataset.k;
-  const shown = state.questions.filter(q => { const d = derive(q); return q.id === focused || Object.entries(filters).every(([c,v]) => qText(q,d,c) === v); });
+  const shown = qList().filter(q => { const d = derive(q); return q.id === focused || Object.entries(filters).every(([c,v]) => qText(q,d,c) === v); });
   const blank = n => Array.from({length:n}, () => td(""));
   const rows = [
-    el("tr",null, rowNum(1), td("","stick"), td("Jira: ก็อปลิงก์การ์ดมาวางในคอลัมน์ Jira Link ได้เลย","spill"), ...blank(18)),
-    el("tr",null, rowNum(2), td("","stick"), td(loaded.questions ? summary() : "กำลังโหลด…","auto bold"), el("td",{className:"auto bold",colSpan:2,textContent:"🔒 ช่องสีเทา = สูตรอัตโนมัติ ห้ามกรอก"}), ...blank(16)),
-    el("tr",null, rowNum(3), td("","stick"), ...blank(19)),
+    el("tr",null, rowNum(1), td("","stick"), td("Jira: ก็อปลิงก์การ์ดมาวางในคอลัมน์ Jira Link ได้เลย","spill"), ...blank(19)),
+    el("tr",null, rowNum(2), td("","stick"), td(loaded.questions ? summary() : "กำลังโหลด…","auto bold"), el("td",{className:"auto bold",colSpan:2,textContent:"🔒 ช่องสีเทา = สูตรอัตโนมัติ ห้ามกรอก"}), ...blank(17)),
+    el("tr",null, rowNum(3), td("","stick"), ...blank(20)),
     el("tr",{className:"frozen head"}, rowNum(4), ...QCOLS.map(([col,name,,f],i) => {
       const b = el("button",{type:"button",className:"filter" + (col in filters ? " on" : ""),textContent:"≡",title:"กรอง " + name});
       b.onclick = e => { e.stopPropagation(); openFilter(col, b); };
@@ -449,30 +475,32 @@ function drawQuestions(){
   rows.push(line(newQuestion(), shown.length + 5));
   emptyRows(rows, QCOLS, shown.length + 6, 30, {C:1,G:1,J:1,stick:1});
   setTable(QCOLS.map(c => c[2]), rows);
-  $("count").textContent = shown.length + " of " + state.questions.length + " rows";
+  $("count").textContent = shown.length + " of " + qList().length + " rows";
 }
 function headRow(cols){ return el("tr",{className:"frozen head"}, rowNum(1), ...cols.map(c => td(c[1], (c[3] || "").includes("a") ? "auto" : ""))); }
 function keyed(k, cls, n, cells){ const tr = el("tr",{className:cls}, rowNum(n), ...cells); tr.dataset.k = k; return tr; }
 function saveButton(text, fn){ const b = el("button",{type:"button",className:"save",textContent:text}); b.onclick = () => fn(b); return b; }
 function drawReplies(){
   const rows = [headRow(RCOLS)];
-  state.replies.forEach((r,n) => {
+  const reps = rList();
+  reps.forEach((r,n) => {
     const q = findQ(r.qid);
     rows.push(keyed(r.id, "", n + 2, [td(idButton(r.qid)), td(pill(RTYPE, r.type)), td(r.detail,"wrap"), td(r.by || ""), td(fmtDate(r.date),"num"), td(r.waiting || ""), td(link(r.link)),
       td(String(repliesOf(r.qid).indexOf(r) + 1),"auto num"), td(q ? q.text : "— ไม่พบ ID —","auto")]));
   });
   const d = drafts.r, q = findQ(d.qid);
   const names = {qid:"ID คำถาม",type:"ประเภท",detail:"รายละเอียด"};
-  rows.push(keyed("new","new", state.replies.length + 2, [td(idSelect("r"),"ed"), td(draftCell("r","type",RTYPE,"ประเภท"),"ed"), td(draftCell("r","detail","area","รายละเอียด","+ พิมพ์คำตอบหรือรายละเอียด"),"ed wrap"),
+  rows.push(keyed("new","new", reps.length + 2, [td(idSelect("r"),"ed"), td(draftCell("r","type",RTYPE,"ประเภท"),"ed"), td(draftCell("r","detail","area","รายละเอียด","+ พิมพ์คำตอบหรือรายละเอียด"),"ed wrap"),
     td(draftCell("r","by","text","ผู้ตอบ / ผู้บันทึก"),"ed"), td(draftCell("r","date","date","วันที่"),"ed"), td(draftCell("r","waiting","text","รอใครต่อ"),"ed"), td(draftCell("r","link","text","ลิงก์อ้างอิง"),"ed"),
     td(saveButton("บันทึก", b => addRow("r","replies",RKEYS,["qid","type","detail"],names,b)),"auto"), td(q ? q.text : "","auto")]));
-  emptyRows(rows, RCOLS, state.replies.length + 3, 30, {B:1});
+  emptyRows(rows, RCOLS, reps.length + 3, 30, {B:1});
   setTable(RCOLS.map(c => c[2]), rows);
-  $("count").textContent = state.replies.length + " rows";
+  $("count").textContent = reps.length + " rows";
 }
 function drawFiles(){
   const rows = [headRow(FCOLS)];
-  state.files.forEach((f,n) => {
+  const files = fList();
+  files.forEach((f,n) => {
     const edit = (key, kind, label) => td(cellInput(kind, f[key], label, v => saveFile(f.id, key, v), FHINT[key]), "ed");
     const del = el("button",{type:"button",className:"del",textContent:"ลบ"});
     del.onclick = () => twoClick(del, "ลบ", () => write("files/" + f.id, r => r.delete()).catch(() => {}));
@@ -481,21 +509,21 @@ function drawFiles(){
       td(el("div",null, cellInput("text", f.link, "ลิงก์", v => saveFile(f.id, "link", v), FHINT.link), safeUrl(f.link) ? link(f.link,"เปิด ↗") : null),"ed"), edit("by","text","ผู้แนบ"), edit("date","date","วันที่แนบ"), td(del)]));
   });
   const names = {qid:"ID คำถาม",type:"ประเภทเอกสาร",name:"ชื่อ / คำอธิบาย",link:"ลิงก์"};
-  rows.push(keyed("new","new", state.files.length + 2, [td(idSelect("f"),"ed"), td(draftCell("f","type",FTYPE,"ประเภทเอกสาร"),"ed"), td(draftCell("f","name","area","ชื่อ / คำอธิบาย","+ ชื่อหรือคำอธิบายไฟล์"),"ed"),
+  rows.push(keyed("new","new", files.length + 2, [td(idSelect("f"),"ed"), td(draftCell("f","type",FTYPE,"ประเภทเอกสาร"),"ed"), td(draftCell("f","name","area","ชื่อ / คำอธิบาย","+ ชื่อหรือคำอธิบายไฟล์"),"ed"),
     td(draftCell("f","link","text","ลิงก์"),"ed"), td(draftCell("f","by","text","ผู้แนบ"),"ed"), td(draftCell("f","date","date","วันที่แนบ"),"ed"),
     td(saveButton("แนบ", b => addRow("f","files",FKEYS,["qid","type","name","link"],names,b)))]));
-  emptyRows(rows, FCOLS, state.files.length + 3, 30, {B:1});
+  emptyRows(rows, FCOLS, files.length + 3, 30, {B:1});
   setTable(FCOLS.map(c => c[2]), rows);
-  $("count").textContent = state.files.length + " rows";
+  $("count").textContent = files.length + " rows";
 }
 function historyInfo(q){
   const d = q ? derive(q) : null;
-  return [["คำถาม", q ? q.text : ""],["สถานะ", q ? q.status : ""],["Designer", q ? q.designer : ""],["ผู้ถาม", q ? [q.dev, fmtDate(q.asked)].filter(Boolean).join("  •  ") : ""],["Project", q ? q.feature : ""],["Sprint", q ? q.sprint : ""],["Jira Link", q ? q.jira : ""],
+  return [["คำถาม", q ? q.text : ""],["สถานะ", q ? q.status : ""],["Designer", q ? q.designer : ""],["ผู้ถาม", q ? [q.dev, fmtDate(q.asked)].filter(Boolean).join("  •  ") : ""],["Project", q ? projectName(q.project) : ""],["Sprint", q ? q.sprint : ""],["Jira Link", q ? q.jira : ""],
     ["อายุ", !q ? "" : d.age !== "" ? d.age + " วัน" : q.status === "Solved" ? "— ยังไม่ได้ใส่วันที่ปิด" : "—"]];
 }
 function drawHistory(){
-  const q = findQ(hid);
-  const sel = el("select",{id:"h-id",className:"pill c-yellow"}, el("option",{value:"",textContent:"— เลือกคำถาม —"}), ...state.questions.map(x => el("option",{value:x.id,textContent:x.id,defaultSelected:x.id === hid}))); sel.setAttribute("aria-label","เลือก ID");
+  const q = qList().find(x => x.id === hid);
+  const sel = el("select",{id:"h-id",className:"pill c-yellow"}, el("option",{value:"",textContent:"— เลือกคำถาม —"}), ...qList().map(x => el("option",{value:x.id,textContent:x.id,defaultSelected:x.id === hid}))); sel.setAttribute("aria-label","เลือก ID");
   sel.onchange = () => { hid = sel.value; sel.blur(); render(); };
   const blank = n => Array.from({length:n}, () => td(""));
   const rows = [el("tr", null, rowNum(1), td("เลือก ID →","bold"), td(sel), ...blank(7))];
@@ -523,9 +551,44 @@ function drawGuide(){
   $("count").textContent = "";
 }
 
+function selectProject(id){
+  project = id;
+  try{ localStorage.setItem("qa-project", id); }catch(e){}
+  filters = {}; panel = null; drafts.r.qid = drafts.f.qid = ""; delete drafts.q.project;
+  $("fmenu").hidden = true; render(); $("grid").scrollTo(0,0);
+}
+function drawProjects(){
+  const rows = [el("tr",{className:"frozen head"}, rowNum(1), td("ชื่อโปรเจกต์"), td("คำถามค้าง"), td("ปิดแล้ว"), td("ทั้งหมด"), td("สร้างเมื่อ"), td(""))];
+  const none = state.questions.some(q => !projectName(q.project));
+  [...state.projects, ...(none && state.projects.length ? [{id:"none",name:"ไม่ระบุโปรเจกต์"}] : [])].forEach((p,n) => {
+    const list = state.questions.filter(q => inProject(q, p.id)), solved = list.filter(q => q.status === "Solved").length;
+    const open = el("button",{type:"button",className:"save",textContent:"เปิด"});
+    open.onclick = () => { tab = "questions"; selectProject(p.id); };
+    const tr = el("tr",{className:p.id === project ? "sel" : ""}, rowNum(n + 2), td(p.name,"wrap bold"), td(String(list.length - solved),"num auto"), td(String(solved),"num auto"), td(String(list.length),"num auto"),
+      td(p.seq ? fmtDate(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok"}).format(new Date(p.seq))) : "","num"), td(open));
+    tr.dataset.k = p.id;
+    rows.push(tr);
+  });
+  if (!state.projects.length) rows.push(el("tr",null, rowNum(2), el("td",{colSpan:6,textContent:"ยังไม่มีโปรเจกต์ กด New Project ด้านบนเพื่อสร้าง"})));
+  setTable([320,110,100,100,130,90], rows);
+  $("count").textContent = state.projects.length + " โปรเจกต์";
+}
+async function createProject(e){
+  e.preventDefault();
+  const name = $("pd-name").value.trim(), error = $("pd-error");
+  if (!name) return error.textContent = "กรอกชื่อโปรเจกต์ก่อน";
+  if (state.projects.some(p => p.name.toLowerCase() === name.toLowerCase())) return error.textContent = "มีโปรเจกต์ชื่อนี้แล้ว";
+  if (!db || !loaded.projects) return error.textContent = "ยังเชื่อมต่อข้อมูลไม่ได้ ลองอีกครั้ง";
+  const btn = e.submitter; if (btn) btn.disabled = true;
+  try{
+    const ref = await db.collection("meta").add({kind:"project", name, seq:Date.now()});
+    $("pd").close(); notice("สร้างโปรเจกต์ " + name + " แล้ว"); tab = "questions"; selectProject(ref.id);
+  } catch(err){ error.textContent = "สร้างไม่สำเร็จ ลองอีกครั้ง"; fail(err); }
+  finally{ if (btn) btn.disabled = false; }
+}
 /* ---------- filter menu ---------- */
 function openFilter(col, btn){
-  const m = $("fmenu"), values = [...new Set(state.questions.map(q => qText(q, derive(q), col)))].sort();
+  const m = $("fmenu"), values = [...new Set(qList().map(q => qText(q, derive(q), col)))].sort();
   const item = (label, fn) => { const b = el("button",{type:"button",textContent:label}); b.onclick = () => { fn(); m.hidden = true; render(); }; return b; };
   m.replaceChildren(item("ทั้งหมด", () => delete filters[col]), ...values.map(v => item(v || "(ว่าง)", () => filters[col] = v)));
   m.hidden = false;
@@ -575,8 +638,9 @@ function drawPanel(){
   $("r-head").hidden = $("f-head").hidden = !isQ;
   $("r-list").hidden = $("f-list").hidden = !isQ;
   $("r-qidw").hidden = mode !== "reply"; $("f-qidw").hidden = mode !== "file";
-  const ids = [["","— เลือก ID —"], ...state.questions.map(x => [x.id, x.id + "  " + x.text.slice(0,40)])];
+  const ids = [["","— เลือก ID —"], ...qList().map(x => [x.id, x.id + "  " + x.text.slice(0,40)])];
   opts($("r-qid"), ids); opts($("f-qid"), ids);
+  opts($("q-project"), [["","— เลือก Project —"], ...state.projects.map(p => [p.id, p.name])]);
   if (q) QFIELDS.forEach(f => setVal($("q-" + f), q[f] || ""));
   $("q-status").className = colorOf(STATUS, $("q-status").value);
   const reps = id ? repliesOf(id) : [], files = id ? filesOf(id) : [];
@@ -616,12 +680,14 @@ function bindForm(formId, coll, prefix, keys, need){
 
 /* ---------- render ---------- */
 const later = () => setTimeout(render, 0);
-const DRAW = {questions:drawQuestions, replies:drawReplies, files:drawFiles, history:drawHistory, guide:drawGuide};
+const DRAW = {projects:drawProjects, questions:drawQuestions, replies:drawReplies, files:drawFiles, history:drawHistory, guide:drawGuide};
 function render(){
   DRAW[tab](); $("sheet").dataset.tab = tab; freeze();
   document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === tab));
-  $("add").textContent = tab === "replies" ? "+ เพิ่มคำตอบ" : tab === "files" ? "+ แนบไฟล์" : "+ เพิ่มคำถาม";
-  $("hint").textContent = {questions:"พิมพ์ในช่องได้เลย บันทึกให้อัตโนมัติ • กดที่ ID เพื่อดูประวัติ ตอบ หรือแนบไฟล์",replies:"กรอกแถวสีอ่อนแล้วกด บันทึก (แถวที่บันทึกแล้วแก้ไม่ได้)",files:"แก้ในช่องได้เลย • เพิ่มไฟล์ที่แถวสีอ่อนแล้วกด แนบ",history:"เลือก ID ที่ช่อง B1",guide:"วิธีใช้และความหมายของสถานะ"}[tab];
+  const choices = [["all","ทุกโปรเจกต์"], ...state.projects.map(p => [p.id, p.name]), ...(state.projects.length ? [["none","ไม่ระบุโปรเจกต์"]] : [])];
+  opts($("project"), choices);
+  $("project").value = choices.some(c => c[0] === project) ? project : "all";
+  $("hint").textContent = {projects:"กด เปิด เพื่อดูคำถามของโปรเจกต์นั้น",questions:"พิมพ์ในช่องได้เลย บันทึกให้อัตโนมัติ • กดที่ ID เพื่อดูประวัติ ตอบ หรือแนบไฟล์",replies:"กรอกแถวสีอ่อนแล้วกด บันทึก (แถวที่บันทึกแล้วแก้ไม่ได้)",files:"แก้ในช่องได้เลย • เพิ่มไฟล์ที่แถวสีอ่อนแล้วกด แนบ",history:"เลือก ID ที่ช่อง B1",guide:"วิธีใช้และความหมายของสถานะ"}[tab];
   $("clear").hidden = !(tab === "questions" && Object.keys(filters).length);
   drawPanel();
 }
@@ -641,11 +707,10 @@ function init(saved){
   $("q-del").onclick = () => twoClick($("q-del"), "ลบคำถามนี้", () => { const id = panel.id; write("questions/" + id, r => r.delete()).then(closePanel).catch(() => {}); });
   bindForm("rf","replies","r-",RKEYS,["qid","type","detail"]);
   bindForm("ff","files","f-",FKEYS,["qid","type","name","link"]);
-  $("add").onclick = () => {
-    if (!["questions","replies","files"].includes(tab)){ tab = "questions"; render(); }
-    const first = document.querySelector("#sheet tr.new " + (tab === "questions" ? "textarea" : "select"));
-    first.scrollIntoView({block:"center",inline:"end"}); $("grid").scrollLeft = 0; first.focus();
-  };
+  $("project").onchange = () => { const v = $("project").value; $("project").blur(); selectProject(v); };
+  $("new-project").onclick = () => { $("pf").reset(); $("pd-error").textContent = ""; $("pd").showModal(); };
+  $("pd-cancel").onclick = () => $("pd").close();
+  $("pf").addEventListener("submit", createProject);
   $("export").onclick = exportExcel;
   $("p-close").onclick = closePanel;
   $("p-hist").onclick = () => { hid = panel.id; tab = "history"; if (innerWidth <= 800) panel = null; render(); };
@@ -655,7 +720,7 @@ function init(saved){
   $("sheet").addEventListener("focusout", () => setTimeout(render, 0));
   addEventListener("resize", () => { if (tab === "guide") render(); });
 
-  tab = saved.tab || "questions"; hid = saved.hid || ""; if (saved.grid) drafts = saved.grid;
+  tab = saved.tab || "questions"; hid = saved.hid || ""; try{ project = localStorage.getItem("qa-project") || "all"; }catch(e){} if (saved.grid) drafts = saved.grid;
   if (saved.panel) openPanel(saved.panel.mode, saved.panel.id); else render();
   let restored = false;
   const restore = () => {
@@ -689,6 +754,13 @@ async function connect(onReady){
       later();
     }, () => notice("โหลดข้อมูลไม่สำเร็จ เปิดหน้านี้ใหม่อีกครั้ง", true));
   });
+  db.collection("meta").limit(1000).onSnapshot(snap => {
+    state.projects = snap.docs.map(d => ({...d.data(), id:d.id})).filter(p => p.kind === "project" && p.name).sort((a,b) => a.seq - b.seq);
+    loaded.projects = true;
+    /* a remembered project that no longer exists falls back to everything */
+    if (project !== "all" && project !== "none" && !snap.metadata.fromCache && !projectName(project)) project = "all";
+    later();
+  }, () => notice("โหลดรายชื่อโปรเจกต์ไม่สำเร็จ เปิดหน้านี้ใหม่อีกครั้ง", true));
   setInterval(render, 600000);
 }
 document.addEventListener("DOMContentLoaded", () => window.claude?.hot?.ready ? window.claude.hot.ready(d => init(d || {})) : init(window.claude?.hot?.data ?? {}));
@@ -742,7 +814,7 @@ const latest = (r, col, none) => `IF(A${r}="","",IFERROR(LOOKUP(2,1/((${RR("A")}
 async function buildWorkbook(){
   const wb = new ExcelJS.Workbook();
   wb.calcProperties.fullCalcOnLoad = true;
-  const qs = state.questions, maxNo = Math.max(0, ...qs.map(q => +q.id.slice(2) || 0));
+  const qs = qList(), replies = rList(), attached = fList(), maxNo = Math.max(0, ...state.questions.map(q => +q.id.slice(2) || 0));
 
   const q = wb.addWorksheet("Questions",{views:[{state:"frozen",xSplit:1,ySplit:4,zoomScale:100}]});
   header(q, 4, QCOLS);
@@ -762,7 +834,7 @@ async function buildWorkbook(){
       L: f(latest(r,"C",NOANSWER), d?.answer), M: f(latest(r,"D",""), d?.answerBy), N: f(latest(r,"E",""), d && (xdate(d.answerDate) || "")),
       O: f(`IF(A${r}="","",COUNTIF(${RR("A")},A${r}))`, d?.rounds), P: f(`IF(A${r}="","",COUNTIF(${FR("A")},A${r}))`, d?.files),
       Q: f(`IF(OR(A${r}="",I${r}=""),"",IF(C${r}="Solved",IF(S${r}="","",S${r}-I${r}),TODAY()-I${r}))`, d?.age),
-      R: x?.related, S: x && xdate(x.closed), T: x?.remark};
+      R: x?.related, S: x && xdate(x.closed), T: x?.remark, U: x && projectName(x.project)};
     QCOLS.forEach(([col,,,flag]) => bodyCell(q, col + r, vals[col], {
       auto:(flag || "").includes("a"), wrap:(flag || "").includes("w"),
       fmt:"INS".includes(col) ? DFMT : col === "Q" ? "0" : null,
@@ -770,12 +842,12 @@ async function buildWorkbook(){
   }
   colorRules(q, "C5:C" + last, STATUS); colorRules(q, "G5:G" + last, PRIORITY); colorRules(q, "J5:J" + last, FEATURE);
   q.addConditionalFormatting({ref:"Q5:Q" + last, rules:[{type:"expression",priority:1,formulae:['AND(ISNUMBER($Q5),$Q5>2,$C5<>"Solved")'],style:{fill:{type:"pattern",pattern:"solid",bgColor:{argb:ARGB.red}}}}]});
-  q.autoFilter = "A4:T" + last;
+  q.autoFilter = "A4:U" + last;
 
   const rp = wb.addWorksheet("Replies",{views:[{state:"frozen",ySplit:1,zoomScale:100}]});
   header(rp, 1, RCOLS);
   for (let r = 2; r <= 1000; r++){
-    const x = state.replies[r - 2], qx = x && findQ(x.qid);
+    const x = replies[r - 2], qx = x && findQ(x.qid);
     const vals = {A:x?.qid, B:x?.type, C:x?.detail, D:x?.by, E:x && xdate(x.date), F:x?.waiting, G:x?.link,
       H:{formula:`IF(A${r}="","",COUNTIF($A$2:A${r},A${r}))`, result:x ? repliesOf(x.qid).indexOf(x) + 1 : ""},
       I:{formula:`IF(A${r}="","",IFERROR(INDEX(${QR("B")},MATCH(A${r},${QR("A")},0)),"— ไม่พบ ID —"))`, result:x ? (qx ? qx.text : "— ไม่พบ ID —") : ""}};
@@ -787,7 +859,7 @@ async function buildWorkbook(){
   const fl = wb.addWorksheet("Files",{views:[{state:"frozen",ySplit:1,zoomScale:100}]});
   header(fl, 1, FCOLS.slice(0,6));
   for (let r = 2; r <= 1000; r++){
-    const x = state.files[r - 2];
+    const x = attached[r - 2];
     const vals = {A:x?.qid, B:x?.type, C:x?.name, D:x && (safeUrl(x.link) ? {text:x.link,hyperlink:safeUrl(x.link)} : x.link), E:x?.by, F:x && xdate(x.date)};
     FCOLS.slice(0,6).forEach(([col]) => bodyCell(fl, col + r, vals[col], {wrap:col === "C", fmt:col === "F" ? DFMT : null, list: col === "A" ? QR("A") : col === "B" ? listOf(FTYPE) : null}));
   }
@@ -795,12 +867,12 @@ async function buildWorkbook(){
 
   const h = wb.addWorksheet("History Log",{views:[{zoomScale:100}]}) /* Excel reserves the name History */;
   HW.forEach((px,i) => h.getColumn(i + 1).width = px / 7);
-  const sel = findQ(hid) || qs[0], info = historyInfo(sel);
+  const sel = qs.find(x => x.id === hid) || qs[0], info = historyInfo(sel);
   h.getCell("A1").value = "เลือก ID →"; h.getCell("A1").font = {bold:true};
   bodyCell(h, "B1", sel ? sel.id : "", {list:QR("A")}).fill = solid(ARGB.yellow);
   const pick = col => `INDEX(${QR(col)},MATCH($B$1,${QR("A")},0))`;
   const forms = [`IFERROR(${pick("B")}&"","⚠ ไม่พบ ID นี้")`, `IFERROR(${pick("C")}&"","")`, `IFERROR(${pick("D")}&"","")`,
-    `IFERROR(${pick("H")}&"  •  "&TEXT(${pick("I")},"d mmm yyyy"),"")`, `IFERROR(${pick("J")}&"","")`, `IFERROR(${pick("K")}&"","")`,
+    `IFERROR(${pick("H")}&"  •  "&TEXT(${pick("I")},"d mmm yyyy"),"")`, `IFERROR(${pick("U")}&"","")`, `IFERROR(${pick("K")}&"","")`,
     `IFERROR(IF(ISNUMBER(SEARCH("http",${pick("E")})),HYPERLINK(TRIM(${pick("E")}),${pick("E")}),${pick("E")}&""),"")`,
     `IFERROR(IF(${pick("Q")}&""="",IF($B$3="Solved","— ยังไม่ได้ใส่วันที่ปิด","—"),${pick("Q")}&" วัน"),"")`];
   info.forEach(([k,v],i) => {
@@ -841,7 +913,7 @@ async function exportExcel(){
     await loadExcelJS();
     const wb = await buildWorkbook();
     const data = new Blob([await wb.xlsx.writeBuffer()]);
-    await downloads.save({filename:"Sprint Dev QA Log - UXUI " + today() + ".xlsx", data});
+    await downloads.save({filename:"Sprint Dev QA Log - UXUI " + (projectName(project) ? projectName(project).replace(/[\\/:*?"<>|]/g,"-") + " " : "") + today() + ".xlsx", data});
   } catch(e){
     if (e.code !== "declined") notice("Export ไม่สำเร็จ ลองอีกครั้ง");
   } finally{ btn.disabled = false; btn.textContent = "Export Excel"; }
