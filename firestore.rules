@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isTeam() {
+      return request.auth != null && request.auth.token.email == 'uxui-team@example.com';
+    }
+    match /questions/{id} { allow read, write: if isTeam(); }
+    match /files/{id}     { allow read, write: if isTeam(); }
+    match /meta/{id}      { allow read, write: if isTeam(); }
+    // ประวัติคำตอบ: เพิ่มได้ แก้หรือลบไม่ได้
+    match /replies/{id}   { allow read, create: if isTeam(); }
+  }
+}

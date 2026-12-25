@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sprint Dev Q&amp;A Log - UXUI</title>
+<meta name="claude:search" content="สมุดบันทึกคำถามจาก Dev ของทีม UXUI หน้าตาแบบสเปรดชีต มีแท็บ Questions, Replies, Files, History และ Guide กรอกข้อมูลผ่านแผงด้านข้าง และ Export เป็น Excel ได้. A spreadsheet style Q&A log for designers and developers with Excel export.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+/* layout: spreadsheet chrome (title bar, toolbar, grid with letters and row numbers, bottom tabs) + side panel for data entry */
+:root{
+  --bg:#f8f9fa; --paper:#fff; --ink:#1f2328; --muted:#656d76; --line:#dfe2e6; --chrome:#f1f3f4; --auto:#e8eaed; --autohead:#c9cdd2; --head:#f3f3f3; --headink:#1a5fb4;
+  --accent:#1a73e8; --on-accent:#fff; --green-icon:#188038;
+  --red:#f6c4c4;--redink:#8a1c1c;--yellow:#fbe7a1;--yellowink:#6b4e00;--orange:#fbd3ad;--orangeink:#8a3b00;--blue:#c7dcfa;--blueink:#0b3d91;--magenta:#f5cbe3;--magentaink:#85155a;--green:#c4e9c6;--greenink:#105c1c;--teal:#bfe8e2;--tealink:#04574d;--purple:#ded0f6;--purpleink:#4a2390;--gray:#e1e3e6;--grayink:#383d44;
+  --font:"IBM Plex Sans Thai",-apple-system,"Thonburi",sans-serif; --rh:30px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141414;--paper:#1c1c1c;--ink:#e8e8e8;--muted:#9b9b9b;--line:#333;--chrome:#0f0f0f;--auto:#3a3a3a;--autohead:#565656;--head:#262626;--headink:#8ab4f8;--accent:#8ab4f8;--on-accent:#06264f;--green-icon:#57bb6a;
+  --red:#7f1d1d;--redink:#ffd6d6;--yellow:#4d3a05;--yellowink:#ffd666;--orange:#6a2e05;--orangeink:#ffc59a;--blue:#0c3a75;--blueink:#cfe2ff;--magenta:#631343;--magentaink:#ffcbe6;--green:#0d4715;--greenink:#bff0c4;--teal:#07443d;--tealink:#b5efe6;--purple:#38206b;--purpleink:#e0d1ff;--gray:#3a3a3a;--grayink:#e4e4e4;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141414;--paper:#1c1c1c;--ink:#e8e8e8;--muted:#9b9b9b;--line:#333;--chrome:#0f0f0f;--auto:#3a3a3a;--autohead:#565656;--head:#262626;--headink:#8ab4f8;--accent:#8ab4f8;--on-accent:#06264f;--green-icon:#57bb6a;
+  --red:#7f1d1d;--redink:#ffd6d6;--yellow:#4d3a05;--yellowink:#ffd666;--orange:#6a2e05;--orangeink:#ffc59a;--blue:#0c3a75;--blueink:#cfe2ff;--magenta:#631343;--magentaink:#ffcbe6;--green:#0d4715;--greenink:#bff0c4;--teal:#07443d;--tealink:#b5efe6;--purple:#38206b;--purpleink:#e0d1ff;--gray:#3a3a3a;--grayink:#e4e4e4;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:13px/1.45 var(--font);display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+a{color:var(--accent)}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--chrome);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.icon{width:18px;height:18px;border-radius:3px;background:var(--green-icon);position:relative;flex:none}
+.icon::before{content:"";position:absolute;inset:4px 3px;border:1px solid #fff;background:linear-gradient(#fff,#fff) center/100% 1px no-repeat,linear-gradient(#fff,#fff) center/1px 100% no-repeat}
+h1{font-size:15px;margin:0;font-weight:600;margin-right:auto}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:6px;padding:5px 12px;cursor:pointer;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn:disabled{opacity:.5;cursor:default}
+.tool{padding:5px 12px;border-bottom:1px solid var(--line);color:var(--muted);display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--paper)}
+.tool button{padding:2px 10px}
+#notice{padding:6px 12px;background:var(--yellow);color:var(--yellowink)}
+main{flex:1;min-height:0;display:flex}
+.grid{flex:1;min-width:0;overflow:auto;background:var(--paper)}
+table{border-collapse:separate;border-spacing:0;table-layout:fixed}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:3px 6px;height:var(--rh);vertical-align:middle;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;font-weight:400}
+td.wrap{white-space:pre-wrap;overflow-wrap:anywhere}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.letters th{background:var(--chrome);color:var(--muted);text-align:center;position:sticky;top:0;z-index:4;height:26px}
+.rn{background:var(--chrome);color:var(--muted);text-align:center;position:sticky;left:0;z-index:2;padding:0}
+.letters th.rn{z-index:6}
+td.auto{background:var(--auto)}
+tr.head td,tr.head th{background:var(--head);color:var(--headink)}
+tr.head th.rn{background:var(--chrome);color:var(--muted)}
+tr.head td.auto{background:var(--autohead);color:var(--ink)}
+tr.frozen>*{position:sticky;z-index:3}
+tr.frozen>.rn,tr.frozen>.stick{z-index:5}
+.stick{position:sticky;left:44px;z-index:1;background:var(--paper)}
+td.auto.stick{background:var(--auto)}
+tr.sel>td{box-shadow:inset 0 1px var(--accent),inset 0 -1px var(--accent)}
+.bold{font-weight:700}
+.spill{overflow:visible;text-overflow:clip}
+.filter{float:right;background:none;border:0;cursor:pointer;color:var(--muted);padding:0 2px}
+.filter.on{background:var(--accent);color:var(--on-accent);border-radius:4px}
+#fmenu{position:fixed;z-index:30;background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 24px #0005;max-height:300px;overflow:auto;min-width:180px;max-width:320px;padding:4px}
+#fmenu button{display:block;width:100%;text-align:left;background:none;border:0;padding:5px 8px;cursor:pointer;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fmenu button:hover{background:var(--head)}
+.pill{appearance:none;-webkit-appearance:none;width:100%;border:0;border-radius:99px;padding:2px 20px 2px 10px;cursor:pointer;background:var(--gray) no-repeat;color:var(--grayink);background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 11px center,right 7px center;background-size:4px 4px;text-overflow:ellipsis}
+span.pill{display:block;cursor:default;overflow:hidden;white-space:nowrap;min-height:21px}
+option{background:var(--paper);color:var(--ink)}
+.c-red{background-color:var(--red)!important;color:var(--redink)!important}.c-yellow{background-color:var(--yellow)!important;color:var(--yellowink)!important}.c-orange{background-color:var(--orange)!important;color:var(--orangeink)!important}.c-blue{background-color:var(--blue)!important;color:var(--blueink)!important}.c-magenta{background-color:var(--magenta)!important;color:var(--magentaink)!important}.c-green{background-color:var(--green)!important;color:var(--greenink)!important}.c-teal{background-color:var(--teal)!important;color:var(--tealink)!important}.c-purple{background-color:var(--purple)!important;color:var(--purpleink)!important}.c-gray{background-color:var(--gray)!important;color:var(--grayink)!important}
+footer{display:flex;align-items:center;border-top:1px solid var(--line);background:var(--chrome);gap:8px;padding:0 12px}
+#tabs{display:flex;overflow-x:auto;flex:1;min-width:0}
+#tabs button{background:none;border:0;border-right:1px solid var(--line);padding:8px 18px;cursor:pointer;color:var(--muted);white-space:nowrap}
+#tabs button[aria-selected="true"]{background:var(--paper);color:var(--ink);font-weight:700}
+#count{color:var(--muted);white-space:nowrap}
+aside{width:420px;flex:none;border-left:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;min-height:0}
+.ahead{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.ahead h2{font-size:15px;margin:0;margin-right:auto}
+.abody{overflow:auto;padding:14px;flex:1;display:flex;flex-direction:column;gap:18px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields label{display:flex;flex-direction:column;gap:3px;color:var(--muted);font-size:12px;min-width:0}
+.fields .wide{grid-column:1/-1}
+.fields input,.fields select,.fields textarea{width:100%;min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:13px;color:var(--ink)}
+.fields textarea{resize:vertical;min-height:64px}
+h3{font-size:13px;margin:0 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.entry{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+.entry p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.entry small{color:var(--muted)}
+.tag{display:inline-block;padding:0 8px;border-radius:99px}
+.del{background:none;border:0;color:var(--muted);cursor:pointer;padding:0;text-decoration:underline}
+td.ed{padding:0}
+td.ed>input,td.ed>textarea,td.ed>select:not(.pill){display:block;width:100%;min-height:var(--rh);border:0;border-radius:0;background:transparent;padding:4px 6px;outline-offset:-2px}
+td.ed>textarea{resize:none;field-sizing:content;line-height:1.45}
+td.ed>select.pill{margin:0 4px;width:calc(100% - 8px)}
+td.ed>input:focus,td.ed>textarea:focus{background:var(--paper)}
+tr.new>td:not(.auto){background:color-mix(in srgb,var(--accent) 9%,var(--paper))}
+.save{border:0;border-radius:4px;background:var(--accent);color:var(--on-accent);font-weight:700;cursor:pointer;padding:2px 10px}
+::placeholder{color:var(--muted);opacity:.65}
+@media (max-width:800px){aside{position:fixed;inset:0;width:auto;z-index:20}.stick{position:static}tr.frozen>.stick{position:sticky;z-index:3}}
+#gate{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px}
+#gate form{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:24px;width:min(340px,100%);display:flex;flex-direction:column;gap:12px}
+#gate input{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--paper);font-size:15px}
+#gate p{margin:0;min-height:1.45em;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="gate"><form id="gate-form">
+  <b>Sprint Dev Q&amp;A Log - UXUI</b>
+  <label for="gate-password">รหัสผ่านเข้าใช้งาน</label>
+  <input id="gate-password" type="password" autocomplete="current-password" placeholder="พิมพ์รหัสผ่านของทีม" required>
+  <button class="btn primary" type="submit">เข้าใช้งาน</button>
+  <p id="gate-message" role="status"></p>
+</form></div>
+<div class="bar">
+  <span class="icon" aria-hidden="true"></span><h1>Sprint Dev Q&amp;A Log - UXUI</h1>
+  <button class="btn primary" id="add" type="button">+ เพิ่มคำถาม</button>
+  <button class="btn" id="export" type="button">Export Excel</button>
+  <button class="btn" id="logout" type="button" hidden>ออกจากระบบ</button>
+</div>
+<div class="tool"><span id="hint"></span><button class="btn" id="clear" type="button" hidden>ล้างตัวกรอง</button></div>
+<div id="notice" role="status" hidden></div>
+<main>
+  <div class="grid" id="grid"><table id="sheet"></table></div>
+  <aside id="panel" hidden aria-label="แผงกรอกข้อมูล">
+    <div class="ahead"><h2 id="p-title"></h2><button class="btn" id="p-hist" type="button">ดู History</button><button class="btn" id="p-close" type="button">ปิด</button></div>
+    <div class="abody">
+      <form id="qf" autocomplete="off">
+        <div class="fields">
+          <label class="wide">คำถาม<textarea id="q-text"></textarea></label>
+          <label>Status<select id="q-status"></select></label>
+          <label>Priority<select id="q-priority"></select></label>
+          <label>Designer (Owner)<input id="q-designer"></label>
+          <label>ผู้ถาม (Dev)<input id="q-dev"></label>
+          <label>วันที่ถาม<input id="q-asked" type="date"></label>
+          <label>Feature<select id="q-feature"></select></label>
+          <label>Sprint<input id="q-sprint"></label>
+          <label>คำถามที่เกี่ยวข้อง<input id="q-related"></label>
+          <label class="wide">Jira Link<input id="q-jira"></label>
+          <label>วันที่ปิด (เลือกเมื่อปิดคำถาม)<input id="q-closed" type="date"></label>
+          <label class="wide">Remark<textarea id="q-remark"></textarea></label>
+        </div>
+        <p><small id="q-auto">แก้ช่องไหน บันทึกให้อัตโนมัติ</small> <button class="del" id="q-del" type="button">ลบคำถามนี้</button></p>
+      </form>
+      <div id="rbox">
+        <h3 id="r-head">ประวัติการตอบ</h3><div id="r-list"></div>
+        <form id="rf" autocomplete="off"><div class="fields">
+          <label class="wide" id="r-qidw">ID คำถาม<select id="r-qid"></select></label>
+          <label>ประเภท<select id="r-type"></select></label>
+          <label>วันที่<input id="r-date" type="date"></label>
+          <label class="wide">รายละเอียด<textarea id="r-detail"></textarea></label>
+          <label>ผู้ตอบ / ผู้บันทึก<input id="r-by"></label>
+          <label>รอใครต่อ<input id="r-waiting"></label>
+          <label class="wide">ลิงก์อ้างอิง<input id="r-link"></label>
+        </div><p><button class="btn primary" type="submit">บันทึกรอบใหม่</button> <small>บันทึกแล้วแก้หรือลบไม่ได้</small></p></form>
+      </div>
+      <div id="fbox">
+        <h3 id="f-head">ไฟล์แนบ</h3><div id="f-list"></div>
+        <form id="ff" autocomplete="off"><div class="fields">
+          <label class="wide" id="f-qidw">ID คำถาม<select id="f-qid"></select></label>
+          <label>ประเภทเอกสาร<select id="f-type"></select></label>
+          <label>วันที่แนบ<input id="f-date" type="date"></label>
+          <label class="wide">ชื่อ / คำอธิบาย<input id="f-name"></label>
+          <label class="wide">ลิงก์ (Drive, Figma, Confluence, Teams)<input id="f-link"></label>
+          <label>ผู้แนบ<input id="f-by"></label>
+        </div><p><button class="btn primary" type="submit">แนบไฟล์</button></p></form>
+      </div>
+    </div>
+  </aside>
+</main>
+<div id="fmenu" hidden></div>
+<footer><nav id="tabs" role="tablist"></nav><span id="count"></span></footer>
+
+<script type="module" src="app-firebase.js"></script>
+<script>
+"use strict";
+const MAX = 999;
+const STATUS = [["รอตอบ","red","เดฟถามแล้ว ยังไม่มีคนตอบ"],["กำลังปรึกษา","yellow","Designer กำลังคุยกันภายใน"],["รอข้อมูล","orange","รอข้อมูลจากเดฟ / BA / ทีมอื่น (ระบุในช่อง รอใครต่อ) *ยกเว้นดีไซน์"],["ตอบแล้ว รอคอนเฟิร์ม","blue","ส่งคำตอบให้เดฟแล้ว รอยืนยัน"],["Reopen","magenta","ปิดไปแล้วแต่มีประเด็นเพิ่ม"],["Solved","green","จบแล้ว"]];
+const RTYPE = [["ถามต่อ (Dev)","orange","เดฟถามเพิ่มในเรื่องเดิม หรือยังไม่เคลียร์กับคำตอบ → Status ใน Questions ควรเป็น รอตอบ หรือ Reopen (ถ้าปิดไปแล้ว)"],["ปรึกษาภายใน","yellow","บันทึกที่ Designer คุยกันเอง ยังไม่ได้ส่งให้เดฟ ไม่ขึ้นเป็นคำตอบล่าสุดใน Questions → Status: กำลังปรึกษา"],["ตอบ Dev","blue","คำตอบที่ส่งให้เดฟแล้ว แต่ยังรอคอนเฟิร์ม ขึ้นเป็นคำตอบล่าสุดใน Questions → Status: ตอบแล้ว รอคอนเฟิร์ม"],["Final Answer","green","คำตอบที่ตกลงกันแล้ว ใช้อ้างอิงได้ ขึ้นเป็นคำตอบล่าสุดใน Questions → Status: Solved และใส่วันที่ปิด"]];
+const PRIORITY = [["High","red"],["Medium","yellow"],["Low","green"]];
+const FEATURE = [["e-KYC","blue"],["Onboarding","teal"],["Face Recognition","purple"],["OCR","magenta"],["Consent","orange"],["Form","yellow"],["อื่นๆ","gray"]];
+const FTYPE = [["Screenshot แชท","gray"],["Figma","purple"],["UX Writing","teal"],["Spec / Requirement","blue"],["Confluence","yellow"],["อื่นๆ","gray"]];
+const ANSWER = ["ตอบ Dev","Final Answer"];
+const NOANSWER = "— ยังไม่ตอบ —";
+const GUIDE = [
+  ["1. มีคำถามใหม่","พิมพ์คำถามในแถวว่างถัดไป (แถวสีอ่อน) ID จะรันให้อัตโนมัติ แล้วกรอกผู้ถาม Designer และวางลิงก์การ์ดในช่อง Jira Link ได้ในตารางเลย (Shift+Enter ขึ้นบรรทัดใหม่)"],
+  ["2. ปรึกษา / ตอบ / ถามต่อ","แท็บ Replies กรอกแถวว่างแล้วกด บันทึก (หรือกดที่ ID ในตารางเพื่อเปิดแผงด้านข้าง) 1 รอบต่อ 1 แถว ของเก่าแก้ทับไม่ได้"],
+  ["3. คำตอบเปลี่ยน","เพิ่มรอบ Final Answer ใหม่ แท็บ Questions จะดึงรอบล่าสุดมาแสดง คำตอบเก่ายังอยู่ในประวัติ"],
+  ["4. แนบเอกสาร","เก็บไฟล์ไว้ที่ Drive / Confluence / Figma แล้ววางลิงก์ในแท็บ Files แล้วกด แนบ (1 ไฟล์ต่อ 1 แถว)"],
+  ["5. ดูย้อนหลัง","แท็บ History เลือก ID ที่ช่อง B1 หรือใช้ตัวกรองที่หัวตารางใน Questions (Feature, Sprint, ผู้ถาม)"],
+  ["6. คำถามซ้ำ","เรื่องเดิมที่ยังคุยต่อ ใช้ ID เดิม (ถ้าปิดไปแล้ว เปลี่ยนสถานะเป็น Reopen) ถ้าเป็นคำถามใหม่ที่คล้ายของเก่า ใส่ ID เก่าในช่อง คำถามที่เกี่ยวข้อง"],
+  ["7. ปิดคำถาม","เปลี่ยน Status เป็น Solved ระบบใส่วันที่ปิดให้ (แก้ได้)"],
+  ["8. Export","ปุ่ม Export Excel ได้ไฟล์ .xlsx ครบ 5 ชีตพร้อมสูตร ข้อมูลที่แก้ในไฟล์จะไม่ย้อนกลับมาที่เว็บ"],
+  ["เรื่อง ID","ในเว็บนี้ ID ผูกกับคำถามถาวร กรองแล้วเลขไม่เลื่อน ในไฟล์ Excel แถวใหม่ใช้สูตรรันเลข จึงห้ามเรียง ลบ หรือแทรกแถวกลางตาราง เพราะเลขของแถวใหม่จะเลื่อน"]];
+
+/* [letter, header, width px, flags] flags: a = formula column, w = wraps */
+const QCOLS = [["A","ID",64,"a"],["B","คำถาม",340,"w"],["C","Status",160],["D","Designer (Owner)",120],["E","Jira Link",180],["F","เปิด Jira",90,"a"],["G","Priority",126],["H","ผู้ถาม (Dev)",160],["I","วันที่ถาม",136],["J","Feature",135],["K","Sprint",150],["L","คำตอบล่าสุด",340,"aw"],["M","ผู้ตอบ",96,"a"],["N","วันที่ตอบ",120,"a"],["O","จำนวนรอบ",96,"a"],["P","ไฟล์แนบ",96,"a"],["Q","อายุ (วัน)",96,"a"],["R","คำถามที่เกี่ยวข้อง",130],["S","วันที่ปิด",136],["T","Remark",300,"w"]];
+const RCOLS = [["A","ID คำถาม",90],["B","ประเภท",140],["C","รายละเอียด",400,"w"],["D","ผู้ตอบ / ผู้บันทึก",130],["E","วันที่",136],["F","รอใครต่อ",130],["G","ลิงก์อ้างอิง",160],["H","รอบที่",70,"a"],["I","คำถาม (อัตโนมัติ)",300,"a"]];
+const FCOLS = [["A","ID คำถาม",90],["B","ประเภทเอกสาร",160],["C","ชื่อ / คำอธิบาย",300,"w"],["D","ลิงก์ (Drive, Figma, Confluence, Teams)",300],["E","ผู้แนบ",120],["F","วันที่แนบ",136],["G","",80]];
+const HW = [80,420,130,120,110,24,140,220,220];
+const QFIELDS = ["text","status","priority","designer","dev","asked","feature","sprint","related","jira","closed","remark"];
+const RKEYS = ["qid","type","detail","by","date","waiting","link"], FKEYS = ["qid","type","name","link","by","date"];
+
+const $ = id => document.getElementById(id);
+const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids.filter(k => k !== null && k !== undefined)); return n; };
+const today = () => new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const isDate = d => /^\d{4}-\d\d-\d\d$/.test(d || "");
+const fmtDate = d => isDate(d) ? +d.slice(8) + " " + "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[+d.slice(5,7) - 1] + " " + d.slice(0,4) : (d || "");
+const colorOf = (list, v) => { const f = list.find(x => x[0] === v); return f ? "c-" + f[1] : ""; };
+const safeUrl = u => /^https?:\/\/\S+$/i.test((u || "").trim()) ? u.trim() : "";
+const jiraKey = u => { const m = u.match(/(?:browse\/|selectedIssue=|issues\/)([A-Za-z][A-Za-z0-9_]*-\d+)/); return m ? m[1] : "เปิด"; };
+const link = (u, text) => safeUrl(u) ? el("a",{href:safeUrl(u),target:"_blank",rel:"noopener",textContent:text || u}) : (u || "");
+
+/* ---------- data & formulas ---------- */
+let db = null, downloads = null, state = {questions:[], replies:[], files:[]};
+const loaded = {questions:false, replies:false, files:false};
+const findQ = id => state.questions.find(q => q.id === id);
+const repliesOf = id => state.replies.filter(r => r.qid === id);
+const filesOf = id => state.files.filter(f => f.qid === id);
+function derive(q){
+  const reps = repliesOf(q.id), last = reps.filter(r => ANSWER.includes(r.type)).pop();
+  const end = q.status === "Solved" ? q.closed : today();
+  const age = isDate(q.asked) && isDate(end) ? Math.round((Date.parse(end) - Date.parse(q.asked)) / 864e5) : "";
+  return {answer: last ? last.detail : NOANSWER, answerBy: last ? (last.by || "") : "", answerDate: last ? (last.date || "") : "",
+    rounds: reps.length, files: filesOf(q.id).length, age, late: age !== "" && age > 2 && q.status !== "Solved"};
+}
+const summary = () => { const s = state.questions.filter(q => q.status === "Solved").length; return "คำถามค้าง " + (state.questions.length - s) + " ข้อ  •  ปิดแล้ว " + s + " ข้อ"; };
+/* plain text of a Questions cell, used for display and filtering */
+function qText(q, d, col){
+  return {A:q.id,B:q.text,C:q.status,D:q.designer,E:q.jira,F:safeUrl(q.jira) ? jiraKey(q.jira) + " ↗" : "",G:q.priority,H:q.dev,I:fmtDate(q.asked),J:q.feature,K:q.sprint,L:d.answer,M:d.answerBy,N:fmtDate(d.answerDate),O:String(d.rounds),P:String(d.files),Q:String(d.age),R:q.related,S:fmtDate(q.closed),T:q.remark}[col] || "";
+}
+
+/* ---------- notices & writes ---------- */
+let noticeTimer;
+function notice(msg, stay){
+  const n = $("notice"); n.textContent = msg; n.hidden = !msg;
+  clearTimeout(noticeTimer);
+  if (msg && !stay) noticeTimer = setTimeout(() => notice(""), 6000);
+}
+function fail(e){
+  const c = e && e.code;
+  notice(c === "invalid_argument" ? "บันทึกไม่ได้ คุณอาจมีสิทธิ์ดูอย่างเดียว ให้เจ้าของแชร์สิทธิ์แก้ไขให้" : c === "quota_exceeded" ? "พื้นที่เก็บข้อมูลเต็ม บันทึกเพิ่มไม่ได้" : "บันทึกไม่สำเร็จ ลองอีกครั้ง", true);
+}
+const chains = {};
+function write(path, fn){
+  const p = (chains[path] || Promise.resolve()).then(() => fn(db.doc(path)));
+  chains[path] = p.catch(fail);
+  return p;
+}
+function saveQ(id, field, value){
+  const q = findQ(id);
+  if (!q || !db) return;
+  if (field === "text" && !value.trim()){ notice("คำถามเว้นว่างไม่ได้"); render(); return; }
+  const patch = {[field]:value};
+  if (field === "status" && value === "Solved" && !q.closed) patch.closed = today();
+  if (field === "status" && value === "Reopen") patch.closed = "";
+  write("questions/" + id, r => r.update(patch)).catch(() => {});
+}
+async function createQuestion(data, onId){
+  const counter = db.doc("meta/counter");
+  const lease = await counter.acquire({holder:Math.random().toString(36).slice(2), ttlMs:4000});
+  if (!lease.acquired){ notice("มีคนกำลังเพิ่มคำถามอยู่ รอสักครู่แล้วกดบันทึกอีกครั้ง"); return null; }
+  const snap = await counter.get();
+  let last = Math.max((snap.exists && snap.data().last) || 0, ...state.questions.map(q => +q.id.slice(2) || 0)), id, ref;
+  do { id = "Q-" + String(++last).padStart(3,"0"); ref = db.doc("questions/" + id); } while ((await ref.get()).exists);
+  await counter.set({last});
+  if (onId) onId(id);
+  await ref.set(data);
+  return id;
+}
+function twoClick(btn, label, fn){
+  if (btn.dataset.armed){ delete btn.dataset.armed; btn.textContent = label; return fn(); }
+  btn.dataset.armed = "1"; btn.textContent = "กดอีกครั้งเพื่อยืนยันลบ";
+  setTimeout(() => { delete btn.dataset.armed; btn.textContent = label; }, 4000);
+}
+
+/* ---------- grid ---------- */
+let tab = "questions", hid = "", filters = {};
+let panel = null; /* {mode:"q"|"reply"|"file", id} */
+const TABS = [["questions","Questions"],["replies","Replies"],["files","Files"],["history","History"],["guide","Guide"]];
+const td = (content, cls, extra) => el("td", Object.assign({className:cls || ""}, extra), content);
+const pill = (list, v) => el("span",{className:"pill " + colorOf(list, v),textContent:v || ""});
+function pillSelect(list, value, label, onchange){
+  const s = el("select",{className:"pill " + colorOf(list, value)}, ...["",...list.map(x => x[0])].map(v => el("option",{value:v,textContent:v})));
+  s.value = value || ""; s.setAttribute("aria-label", label); s.addEventListener("change", () => onchange(s.value));
+  return s;
+}
+function rowNum(n){ return el("th",{className:"rn",textContent:n}); }
+/* patch the grid in place: a cell that is unchanged or being typed in is never replaced */
+const sameCell = (a,b) => a.isEqualNode(b) && [...a.querySelectorAll("input,textarea,select")].every((c,i) => c.value === b.querySelectorAll("input,textarea,select")[i].value);
+function setTable(widths, rows){
+  const t = $("sheet");
+  const letters = el("tr",{className:"letters"}, el("th",{className:"rn"}), ...widths.map((w,i) => el("th",{textContent:"ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i]})));
+  rows = [letters, ...rows];
+  rows.forEach((tr,i) => { if (!tr.dataset.k) tr.dataset.k = "#" + i; });
+  const cg = el("colgroup", null, ...[44,...widths].map(w => { const c = el("col"); c.style.width = w + "px"; return c; }));
+  let body = t.tBodies[0];
+  if (!body || t.dataset.tab !== tab){ body = el("tbody"); t.replaceChildren(cg, body); }
+  else t.firstChild.replaceWith(cg);
+  const old = new Map([...body.children].map(tr => [tr.dataset.k, tr]));
+  rows.forEach((tr,i) => {
+    let cur = old.get(tr.dataset.k);
+    if (cur && cur.children.length === tr.children.length){
+      old.delete(tr.dataset.k);
+      cur.className = tr.className;
+      [...tr.children].forEach((cell,j) => {
+        const was = cur.children[j];
+        if (was.contains(document.activeElement)) was.className = cell.className;
+        else { was.style.top = ""; if (!sameCell(was, cell)) was.replaceWith(cell); }
+      });
+    } else cur = tr;
+    if (body.children[i] !== cur) body.insertBefore(cur, body.children[i] || null);
+  });
+  while (body.children.length > rows.length) body.lastChild.remove();
+  t.style.width = (44 + widths.reduce((a,b) => a + b, 0)) + "px";
+}
+/* only the column header rows stay put, under the column letters */
+function freeze(){
+  document.querySelectorAll("#sheet tr.frozen").forEach(tr => [...tr.children].forEach(c => c.style.top = "26px"));
+}
+
+/* ---------- cells typed into directly ---------- */
+let drafts = {q:{}, r:{}, f:{}}, creating = false;
+const rowKey = c => c.closest("tr").dataset.k;
+function cellInput(kind, value, label, onchange, hint){
+  let c;
+  if (Array.isArray(kind)){
+    c = el("select",{className:"pill " + colorOf(kind, value)}, ...["",...kind.map(x => x[0])].map(v => el("option",{value:v,textContent:v || hint || "เลือก",defaultSelected:v === (value || "")})));
+  } else if (kind === "area"){
+    c = el("textarea",{rows:Math.max(1, (value || "").split("\n").length),defaultValue:value || "",placeholder:hint || ""});
+    c.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); c.blur(); } });
+  } else {
+    const emptyDate = kind === "date" && !value;
+    c = el("input",{type:emptyDate ? "text" : kind,defaultValue:value || "",placeholder:hint || ""});
+    if (emptyDate){
+      c.addEventListener("focus", () => c.type = "date");
+      c.addEventListener("blur", () => { if (!c.value) c.type = "text"; });
+    }
+    if (kind === "text") c.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) c.blur(); });
+  }
+  c.setAttribute("aria-label", label);
+  c.addEventListener("change", () => onchange(c.value, c));
+  return c;
+}
+const HINT = {text:"พิมพ์คำถาม",status:"เลือก Status",designer:"ชื่อ Designer",jira:"วางลิงก์การ์ด Jira",priority:"เลือก Priority",dev:"ชื่อ Dev ที่ถาม",asked:"เลือกวันที่ถาม",feature:"เลือก Feature",sprint:"เลข Sprint",related:"ID เช่น Q-001",closed:"เลือกวันที่ปิด",remark:"หมายเหตุเพิ่มเติม"};
+const RHINT = {type:"เลือกประเภท",detail:"พิมพ์คำตอบหรือรายละเอียด",by:"ชื่อผู้ตอบ",date:"เลือกวันที่",waiting:"รอใครตอบต่อ",link:"วางลิงก์อ้างอิง"};
+const FHINT = {type:"เลือกประเภทเอกสาร",name:"ชื่อหรือคำอธิบายไฟล์",link:"วางลิงก์ไฟล์",by:"ชื่อผู้แนบ",date:"เลือกวันที่แนบ"};
+const QEDIT = {B:["text","area"],C:["status",STATUS],D:["designer","text"],E:["jira","text"],G:["priority",PRIORITY],H:["dev","text"],I:["asked","date"],J:["feature",FEATURE],K:["sprint","text"],R:["related","text"],S:["closed","date"],T:["remark","area"]};
+const newQuestion = () => Object.assign(Object.fromEntries(QFIELDS.map(f => [f, ""])), {status:"รอตอบ", asked:today()}, drafts.q);
+function editQ(field, value, c){
+  const id = rowKey(c);
+  if (id !== "new") return saveQ(id, field, value);
+  drafts.q[field] = value;
+  if (Array.isArray(QEDIT[Object.keys(QEDIT).find(k => QEDIT[k][0] === field)][1])) c.className = "pill " + colorOf({status:STATUS,priority:PRIORITY,feature:FEATURE}[field], value);
+  const tr = c.closest("tr");
+  setTimeout(() => addFromRow(tr), 0);
+}
+async function addFromRow(tr){
+  const data = newQuestion();
+  data.text = data.text.trim();
+  if (!data.text || creating) return;
+  if (!db || !loaded.questions) return notice("ยังเชื่อมต่อข้อมูลไม่ได้ ข้อความยังอยู่ในแถว");
+  if (state.questions.length >= MAX) return notice("ครบ " + MAX + " คำถามแล้ว");
+  if (data.status === "Solved" && !data.closed) data.closed = today();
+  creating = true; filters = {};
+  try{
+    const id = await createQuestion(data, id => { tr.dataset.k = id; });
+    if (!id) return;
+    /* cells filled while the ID was being issued */
+    const now = newQuestion(), late = Object.fromEntries(Object.keys(drafts.q).filter(f => f !== "text" && f !== "closed" && now[f] !== data[f]).map(f => [f, now[f]]));
+    drafts.q = {};
+    if (Object.keys(late).length) await write("questions/" + id, r => r.update(late));
+    notice("บันทึก " + id + " แล้ว");
+  } catch(e){ tr.dataset.k = "new"; fail(e); }
+  finally{ creating = false; later(); }
+}
+function draftCell(group, key, kind, label, hint = (group === "r" ? RHINT : FHINT)[key]){
+  const value = drafts[group][key] ?? (key === "date" ? today() : "");
+  const c = cellInput(kind, value, label, v => { drafts[group][key] = v; later(); }, hint);
+  if (c.tagName !== "SELECT") c.addEventListener("input", () => drafts[group][key] = c.value);
+  return c;
+}
+function idSelect(group){
+  const value = drafts[group].qid || "";
+  const c = el("select",null, ...["",...state.questions.map(q => q.id)].map(v => el("option",{value:v,textContent:v || "เลือก ID",defaultSelected:v === value})));
+  c.setAttribute("aria-label","ID คำถาม");
+  c.addEventListener("change", () => { drafts[group].qid = c.value; later(); });
+  return c;
+}
+async function addRow(group, coll, keys, need, names, btn){
+  const data = {seq:Date.now()};
+  keys.forEach(k => data[k] = String(drafts[group][k] ?? (k === "date" ? today() : "")).trim());
+  if (!db || !loaded[coll]) return notice("ยังเชื่อมต่อข้อมูลไม่ได้");
+  const missing = need.find(k => !data[k]);
+  if (missing) return notice("กรอก " + names[missing] + " ก่อนบันทึก");
+  if (state[coll].length >= MAX) return notice("ครบ " + MAX + " รายการแล้ว");
+  btn.disabled = true;
+  const kept = drafts[group];
+  drafts[group] = {by:data.by};
+  try{ await db.collection(coll).add(data); notice("บันทึกแล้ว"); }
+  catch(e){ drafts[group] = kept; fail(e); }
+  finally{ btn.disabled = false; later(); }
+}
+function saveFile(id, field, value){
+  const f = state.files.find(x => x.id === id);
+  if (!f || !db) return;
+  if ((field === "name" || field === "link" || field === "type" || field === "qid") && !value.trim()){ notice("ช่องนี้เว้นว่างไม่ได้"); render(); return; }
+  write("files/" + id, r => r.update({[field]:value})).catch(() => {});
+}
+const idButton = id => { const b = el("button",{type:"button",className:"del",textContent:id,title:"เปิดประวัติและไฟล์แนบ"}); b.onclick = () => { if (findQ(id)) openPanel("q", id); }; return b; };
+
+function emptyRows(rows, cols, from, start, drops){
+  for (let i = from; i < Math.max(start, from + 8); i++)
+    rows.push(Object.assign(el("tr", null, rowNum(i), ...cols.map((c,k) => td(drops[c[0]] ? el("span",{className:"pill"}) : "", ((c[3] || "").includes("a") ? "auto " : "") + (k === 0 && drops.stick ? "stick" : "")))), {}));
+}
+
+function drawQuestions(){
+  const focused = document.activeElement?.closest?.("#sheet tr")?.dataset.k;
+  const shown = state.questions.filter(q => { const d = derive(q); return q.id === focused || Object.entries(filters).every(([c,v]) => qText(q,d,c) === v); });
+  const blank = n => Array.from({length:n}, () => td(""));
+  const rows = [
+    el("tr",null, rowNum(1), td("","stick"), td("Jira: ก็อปลิงก์การ์ดมาวางในคอลัมน์ Jira Link ได้เลย","spill"), ...blank(18)),
+    el("tr",null, rowNum(2), td("","stick"), td(loaded.questions ? summary() : "กำลังโหลด…","auto bold"), el("td",{className:"auto bold",colSpan:2,textContent:"🔒 ช่องสีเทา = สูตรอัตโนมัติ ห้ามกรอก"}), ...blank(16)),
+    el("tr",null, rowNum(3), td("","stick"), ...blank(19)),
+    el("tr",{className:"frozen head"}, rowNum(4), ...QCOLS.map(([col,name,,f],i) => {
+      const b = el("button",{type:"button",className:"filter" + (col in filters ? " on" : ""),textContent:"≡",title:"กรอง " + name});
+      b.onclick = e => { e.stopPropagation(); openFilter(col, b); };
+      return el("td",{className:((f || "").includes("a") ? "auto " : "") + (i === 0 ? "stick" : "")}, b, name);
+    }))
+  ];
+  const line = (q, n) => {
+    const isNew = !q.id, d = isNew ? null : derive(q);
+    const tr = el("tr",{className:(isNew ? "new" : "") + (panel && panel.id && panel.id === q.id ? " sel" : "")}, rowNum(n), ...QCOLS.map(([col,name,,f],i) => {
+      let cls = ((f || "").includes("a") ? "auto " : "") + ((f || "").includes("w") ? "wrap " : "") + (i === 0 ? "stick " : "");
+      if (QEDIT[col]){
+        const [field, kind] = QEDIT[col];
+        return td(cellInput(kind, q[field], name + " " + (q.id || "แถวใหม่"), (v,c) => editQ(field, v, c), isNew && col === "B" ? "+ พิมพ์คำถามใหม่" : HINT[field]), cls + "ed");
+      }
+      if (isNew) return td("", cls);
+      let c = qText(q,d,col);
+      if (col === "F") c = link(q.jira, c);
+      if (col === "A") c = idButton(q.id);
+      if ("NOPQ".includes(col)) cls += "num ";
+      if (col === "Q" && d.late) cls += "c-red";
+      return td(c, cls);
+    }));
+    tr.dataset.k = q.id || "new";
+    return tr;
+  };
+  shown.forEach((q,n) => rows.push(line(q, n + 5)));
+  rows.push(line(newQuestion(), shown.length + 5));
+  emptyRows(rows, QCOLS, shown.length + 6, 30, {C:1,G:1,J:1,stick:1});
+  setTable(QCOLS.map(c => c[2]), rows);
+  $("count").textContent = shown.length + " of " + state.questions.length + " rows";
+}
+function headRow(cols){ return el("tr",{className:"frozen head"}, rowNum(1), ...cols.map(c => td(c[1], (c[3] || "").includes("a") ? "auto" : ""))); }
+function keyed(k, cls, n, cells){ const tr = el("tr",{className:cls}, rowNum(n), ...cells); tr.dataset.k = k; return tr; }
+function saveButton(text, fn){ const b = el("button",{type:"button",className:"save",textContent:text}); b.onclick = () => fn(b); return b; }
+function drawReplies(){
+  const rows = [headRow(RCOLS)];
+  state.replies.forEach((r,n) => {
+    const q = findQ(r.qid);
+    rows.push(keyed(r.id, "", n + 2, [td(idButton(r.qid)), td(pill(RTYPE, r.type)), td(r.detail,"wrap"), td(r.by || ""), td(fmtDate(r.date),"num"), td(r.waiting || ""), td(link(r.link)),
+      td(String(repliesOf(r.qid).indexOf(r) + 1),"auto num"), td(q ? q.text : "— ไม่พบ ID —","auto")]));
+  });
+  const d = drafts.r, q = findQ(d.qid);
+  const names = {qid:"ID คำถาม",type:"ประเภท",detail:"รายละเอียด"};
+  rows.push(keyed("new","new", state.replies.length + 2, [td(idSelect("r"),"ed"), td(draftCell("r","type",RTYPE,"ประเภท"),"ed"), td(draftCell("r","detail","area","รายละเอียด","+ พิมพ์คำตอบหรือรายละเอียด"),"ed wrap"),
+    td(draftCell("r","by","text","ผู้ตอบ / ผู้บันทึก"),"ed"), td(draftCell("r","date","date","วันที่"),"ed"), td(draftCell("r","waiting","text","รอใครต่อ"),"ed"), td(draftCell("r","link","text","ลิงก์อ้างอิง"),"ed"),
+    td(saveButton("บันทึก", b => addRow("r","replies",RKEYS,["qid","type","detail"],names,b)),"auto"), td(q ? q.text : "","auto")]));
+  emptyRows(rows, RCOLS, state.replies.length + 3, 30, {B:1});
+  setTable(RCOLS.map(c => c[2]), rows);
+  $("count").textContent = state.replies.length + " rows";
+}
+function drawFiles(){
+  const rows = [headRow(FCOLS)];
+  state.files.forEach((f,n) => {
+    const edit = (key, kind, label) => td(cellInput(kind, f[key], label, v => saveFile(f.id, key, v), FHINT[key]), "ed");
+    const del = el("button",{type:"button",className:"del",textContent:"ลบ"});
+    del.onclick = () => twoClick(del, "ลบ", () => write("files/" + f.id, r => r.delete()).catch(() => {}));
+    del.title = "ลบไฟล์แนบนี้";
+    rows.push(keyed(f.id, "", n + 2, [td(idButton(f.qid)), edit("type",FTYPE,"ประเภทเอกสาร"), edit("name","area","ชื่อ / คำอธิบาย"),
+      td(el("div",null, cellInput("text", f.link, "ลิงก์", v => saveFile(f.id, "link", v), FHINT.link), safeUrl(f.link) ? link(f.link,"เปิด ↗") : null),"ed"), edit("by","text","ผู้แนบ"), edit("date","date","วันที่แนบ"), td(del)]));
+  });
+  const names = {qid:"ID คำถาม",type:"ประเภทเอกสาร",name:"ชื่อ / คำอธิบาย",link:"ลิงก์"};
+  rows.push(keyed("new","new", state.files.length + 2, [td(idSelect("f"),"ed"), td(draftCell("f","type",FTYPE,"ประเภทเอกสาร"),"ed"), td(draftCell("f","name","area","ชื่อ / คำอธิบาย","+ ชื่อหรือคำอธิบายไฟล์"),"ed"),
+    td(draftCell("f","link","text","ลิงก์"),"ed"), td(draftCell("f","by","text","ผู้แนบ"),"ed"), td(draftCell("f","date","date","วันที่แนบ"),"ed"),
+    td(saveButton("แนบ", b => addRow("f","files",FKEYS,["qid","type","name","link"],names,b)))]));
+  emptyRows(rows, FCOLS, state.files.length + 3, 30, {B:1});
+  setTable(FCOLS.map(c => c[2]), rows);
+  $("count").textContent = state.files.length + " rows";
+}
+function historyInfo(q){
+  const d = q ? derive(q) : null;
+  return [["คำถาม", q ? q.text : ""],["สถานะ", q ? q.status : ""],["Designer", q ? q.designer : ""],["ผู้ถาม", q ? [q.dev, fmtDate(q.asked)].filter(Boolean).join("  •  ") : ""],["Project", q ? q.feature : ""],["Sprint", q ? q.sprint : ""],["Jira Link", q ? q.jira : ""],
+    ["อายุ", !q ? "" : d.age !== "" ? d.age + " วัน" : q.status === "Solved" ? "— ยังไม่ได้ใส่วันที่ปิด" : "—"]];
+}
+function drawHistory(){
+  const q = findQ(hid);
+  const sel = el("select",{id:"h-id",className:"pill c-yellow"}, el("option",{value:"",textContent:"— เลือกคำถาม —"}), ...state.questions.map(x => el("option",{value:x.id,textContent:x.id,defaultSelected:x.id === hid}))); sel.setAttribute("aria-label","เลือก ID");
+  sel.onchange = () => { hid = sel.value; sel.blur(); render(); };
+  const blank = n => Array.from({length:n}, () => td(""));
+  const rows = [el("tr", null, rowNum(1), td("เลือก ID →","bold"), td(sel), ...blank(7))];
+  historyInfo(q).forEach(([k,v],i) => rows.push(el("tr", null, rowNum(i + 2), td(k,"bold"), td(k === "Jira Link" ? link(v) : v,"wrap"), ...blank(7))));
+  rows.push(el("tr", null, rowNum(10), ...blank(9)));
+  rows.push(el("tr",{className:"head"}, rowNum(11), ...["รอบ","รายละเอียด (Timeline)","ประเภท","ผู้ตอบ","วันที่","","ประเภทไฟล์","ชื่อไฟล์","ลิงก์"].map(t => td(t))));
+  const reps = q ? repliesOf(q.id) : [], files = q ? filesOf(q.id) : [];
+  for (let i = 0; i < Math.max(reps.length, files.length, 10); i++){
+    const r = reps[i], f = files[i];
+    const left = r ? [td(String(i+1),"num"), td(r.detail,"wrap"), td(r.type, r.type === "ถามต่อ (Dev)" ? "c-red" : colorOf(RTYPE, r.type)), td(r.by || ""), td(fmtDate(r.date),"num")]
+      : [td(""), td(q && i === 0 ? "ยังไม่มีประวัติ" : ""), ...blank(3)];
+    const right = f ? [td(f.type), td(f.name,"wrap"), td(link(f.link))] : [td(q && i === 0 ? "ไม่มีไฟล์แนบ" : ""), ...blank(2)];
+    rows.push(el("tr", null, rowNum(i + 12), ...left, td(""), ...right));
+  }
+  setTable(HW, rows);
+  $("count").textContent = reps.length + " รอบ • " + files.length + " ไฟล์";
+}
+function drawGuide(){
+  const rows = []; let n = 1;
+  const add = (a, b, cls, acls) => rows.push(el("tr",{className:cls || ""}, rowNum(n++), td(a, "wrap " + (acls || "")), td(b,"wrap")));
+  add("ขั้นตอน","วิธีใช้","head"); GUIDE.forEach(([a,b]) => add(a,b)); add("","");
+  add("Status (Questions)","ความหมาย","head"); STATUS.forEach(([a,c,b]) => add(a,b,"","c-" + c)); add("","");
+  add("ประเภท (Replies)","ใช้เมื่อไหร่","head"); RTYPE.forEach(([a,c,b]) => add(a,b,"","c-" + c));
+  setTable([190, Math.max(260, Math.min(640, $("grid").clientWidth - 240))], rows);
+  $("count").textContent = "";
+}
+
+/* ---------- filter menu ---------- */
+function openFilter(col, btn){
+  const m = $("fmenu"), values = [...new Set(state.questions.map(q => qText(q, derive(q), col)))].sort();
+  const item = (label, fn) => { const b = el("button",{type:"button",textContent:label}); b.onclick = () => { fn(); m.hidden = true; render(); }; return b; };
+  m.replaceChildren(item("ทั้งหมด", () => delete filters[col]), ...values.map(v => item(v || "(ว่าง)", () => filters[col] = v)));
+  m.hidden = false;
+  const r = btn.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8)) + "px";
+  m.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8)) + "px";
+}
+
+/* ---------- side panel ---------- */
+function opts(sel, values, blank){
+  const sig = JSON.stringify(values);
+  if (sel.dataset.sig === sig) return;
+  const keep = sel.value;
+  sel.replaceChildren(...values.map(v => Array.isArray(v) ? el("option",{value:v[0],textContent:v[1]}) : el("option",{value:v,textContent:v || blank || "—"})));
+  sel.dataset.sig = sig;
+  if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+}
+function setVal(c, v){ if (c !== document.activeElement && c.value !== v) c.value = v; }
+function resetQForm(){
+  QFIELDS.forEach(f => $("q-" + f).value = "");
+  $("q-status").value = "รอตอบ"; $("q-asked").value = today();
+}
+function openPanel(mode, id){
+  const same = panel && panel.mode === mode && panel.id === id;
+  if (!same){
+    if (mode === "q" && !id) resetQForm();
+    ["r-detail","r-waiting","r-link","f-name","f-link","r-type","f-type"].forEach(k => $(k).value = "");
+    if (mode !== "q") $("r-qid").value = $("f-qid").value = "";
+    $("r-date").value = $("f-date").value = today();
+  }
+  panel = {mode, id:id || ""};
+  render();
+  if (!same) document.querySelector(".abody").scrollTop = 0;
+}
+function closePanel(){ panel = null; render(); }
+function entryList(box, items, empty){ box.replaceChildren(...(items.length ? items : [el("p",{textContent:empty})])); }
+function drawPanel(){
+  if (panel && panel.mode === "q" && panel.id && loaded.questions && !findQ(panel.id)) panel = null;
+  $("panel").hidden = !panel;
+  if (!panel) return;
+  const {mode, id} = panel, q = id ? findQ(id) : null, isQ = mode === "q";
+  $("p-title").textContent = isQ ? (id || "คำถามใหม่") : mode === "reply" ? "เพิ่มคำตอบ" : "แนบไฟล์";
+  $("p-hist").hidden = !(isQ && id);
+  $("qf").hidden = !isQ;
+  $("rbox").hidden = !(mode === "reply" || (isQ && id));
+  $("fbox").hidden = !(mode === "file" || (isQ && id));
+  $("r-head").hidden = $("f-head").hidden = !isQ;
+  $("r-list").hidden = $("f-list").hidden = !isQ;
+  $("r-qidw").hidden = mode !== "reply"; $("f-qidw").hidden = mode !== "file";
+  const ids = [["","— เลือก ID —"], ...state.questions.map(x => [x.id, x.id + "  " + x.text.slice(0,40)])];
+  opts($("r-qid"), ids); opts($("f-qid"), ids);
+  if (q) QFIELDS.forEach(f => setVal($("q-" + f), q[f] || ""));
+  $("q-status").className = colorOf(STATUS, $("q-status").value);
+  const reps = id ? repliesOf(id) : [], files = id ? filesOf(id) : [];
+  $("q-del").hidden = !(id && loaded.replies && loaded.files && !reps.length && !files.length);
+  if (!isQ) return;
+  entryList($("r-list"), reps.map((r,i) => el("div",{className:"entry"},
+    el("b",{textContent:"รอบ " + (i+1) + "  "}), el("span",{className:"tag " + colorOf(RTYPE, r.type),textContent:r.type}),
+    el("p",{textContent:r.detail}),
+    el("small",null,[r.by, fmtDate(r.date), r.waiting && "รอ: " + r.waiting].filter(Boolean).join(" • "), r.link ? " • " : "", r.link ? link(r.link,"ลิงก์ ↗") : ""))), "ยังไม่มีประวัติ");
+  entryList($("f-list"), files.map(f => {
+    const del = el("button",{type:"button",className:"del",textContent:"ลบ"});
+    del.onclick = () => twoClick(del, "ลบ", () => write("files/" + f.id, r => r.delete()).catch(() => {}));
+    return el("div",{className:"entry"}, el("span",{className:"tag " + colorOf(FTYPE, f.type),textContent:f.type}), " ", el("b",{textContent:f.name}),
+      el("p",null, link(f.link)), el("small",null,[f.by, fmtDate(f.date)].filter(Boolean).join(" • "), " "), del);
+  }), "ไม่มีไฟล์แนบ");
+}
+function bindForm(formId, coll, prefix, keys, need){
+  const form = $(formId);
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const data = {seq:Date.now()};
+    keys.forEach(k => data[k] = $(prefix + k).value.trim());
+    if (panel.mode === "q") data.qid = panel.id;
+    if (!db || !loaded[coll]) return notice("ยังเชื่อมต่อข้อมูลไม่ได้");
+    const missing = need.find(k => !data[k]);
+    if (missing){ $(prefix + missing).focus(); return notice("กรอก " + $(prefix + missing).parentNode.firstChild.textContent + " ก่อนบันทึก"); }
+    if (state[coll].length >= MAX) return notice("ครบ " + MAX + " รายการแล้ว");
+    const btn = form.querySelector("button[type=submit]"); btn.disabled = true;
+    try{
+      await db.collection(coll).add(data);
+      keys.filter(k => !["qid","by","date"].includes(k)).forEach(k => $(prefix + k).value = "");
+      notice("บันทึกแล้ว");
+    } catch(err){ fail(err); }
+    finally{ btn.disabled = false; }
+  });
+}
+
+/* ---------- render ---------- */
+const later = () => setTimeout(render, 0);
+const DRAW = {questions:drawQuestions, replies:drawReplies, files:drawFiles, history:drawHistory, guide:drawGuide};
+function render(){
+  DRAW[tab](); $("sheet").dataset.tab = tab; freeze();
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === tab));
+  $("add").textContent = tab === "replies" ? "+ เพิ่มคำตอบ" : tab === "files" ? "+ แนบไฟล์" : "+ เพิ่มคำถาม";
+  $("hint").textContent = {questions:"พิมพ์ในช่องได้เลย บันทึกให้อัตโนมัติ • กดที่ ID เพื่อดูประวัติ ตอบ หรือแนบไฟล์",replies:"กรอกแถวสีอ่อนแล้วกด บันทึก (แถวที่บันทึกแล้วแก้ไม่ได้)",files:"แก้ในช่องได้เลย • เพิ่มไฟล์ที่แถวสีอ่อนแล้วกด แนบ",history:"เลือก ID ที่ช่อง B1",guide:"วิธีใช้และความหมายของสถานะ"}[tab];
+  $("clear").hidden = !(tab === "questions" && Object.keys(filters).length);
+  drawPanel();
+}
+
+/* ---------- start ---------- */
+const DRAFTS = [...QFIELDS.map(f => "q-" + f), ...RKEYS.map(k => "r-" + k), ...FKEYS.map(k => "f-" + k)];
+function init(saved){
+  $("tabs").append(...TABS.map(([t,n]) => { const b = el("button",{type:"button",textContent:(t === "history" ? "🔒 " : "") + n}); b.dataset.t = t; b.setAttribute("role","tab"); b.onclick = () => { tab = t; $("fmenu").hidden = true; render(); $("grid").scrollTo(0,0); }; return b; }));
+  [["q-",HINT],["r-",RHINT],["f-",FHINT]].forEach(([prefix,hints]) => Object.entries(hints).forEach(([k,v]) => { const c = $(prefix + k); if (c && c.tagName !== "SELECT" && c.type !== "date") c.placeholder = v; }));
+  opts($("q-status"), STATUS.map(x => x[0]));
+  opts($("q-priority"), ["",...PRIORITY.map(x => x[0])], "— เลือก Priority —");
+  opts($("q-feature"), ["",...FEATURE.map(x => x[0])], "— เลือก Feature —");
+  opts($("r-type"), ["",...RTYPE.map(x => x[0])], "— เลือกประเภท —");
+  opts($("f-type"), ["",...FTYPE.map(x => x[0])], "— เลือกประเภท —");
+  QFIELDS.forEach(f => $("q-" + f).addEventListener("change", e => { if (panel && panel.id) saveQ(panel.id, f, e.target.value); else render(); }));
+  $("qf").addEventListener("submit", e => e.preventDefault());
+  $("q-del").onclick = () => twoClick($("q-del"), "ลบคำถามนี้", () => { const id = panel.id; write("questions/" + id, r => r.delete()).then(closePanel).catch(() => {}); });
+  bindForm("rf","replies","r-",RKEYS,["qid","type","detail"]);
+  bindForm("ff","files","f-",FKEYS,["qid","type","name","link"]);
+  $("add").onclick = () => {
+    if (!["questions","replies","files"].includes(tab)){ tab = "questions"; render(); }
+    const first = document.querySelector("#sheet tr.new " + (tab === "questions" ? "textarea" : "select"));
+    first.scrollIntoView({block:"center",inline:"end"}); $("grid").scrollLeft = 0; first.focus();
+  };
+  $("export").onclick = exportExcel;
+  $("p-close").onclick = closePanel;
+  $("p-hist").onclick = () => { hid = panel.id; tab = "history"; if (innerWidth <= 800) panel = null; render(); };
+  $("clear").onclick = () => { filters = {}; render(); };
+  document.addEventListener("click", e => { if (!e.target.closest("#fmenu,.filter")) $("fmenu").hidden = true; });
+  document.addEventListener("keydown", e => { if (e.key === "Escape"){ if (!$("fmenu").hidden) $("fmenu").hidden = true; else if (panel) closePanel(); } });
+  $("sheet").addEventListener("focusout", () => setTimeout(render, 0));
+  addEventListener("resize", () => { if (tab === "guide") render(); });
+
+  tab = saved.tab || "questions"; hid = saved.hid || ""; if (saved.grid) drafts = saved.grid;
+  if (saved.panel) openPanel(saved.panel.mode, saved.panel.id); else render();
+  let restored = false;
+  const restore = () => {
+    if (restored) return; restored = true;
+    const d = saved.drafts || {};
+    /* drafts apply to unsaved forms only; a saved question shows the stored values */
+    DRAFTS.forEach(k => { if (d[k] && !(k.startsWith("q-") && saved.panel && saved.panel.id)) $(k).value = d[k]; });
+    render();
+  };
+  window.claude?.hot?.snapshot?.(() => ({tab, hid, panel, grid:drafts, drafts:Object.fromEntries(DRAFTS.map(k => [k, $(k).value]))}));
+  connect(restore);
+}
+async function connect(onReady){
+  const use = n => window.claude?.use ? window.claude.use(n) : Promise.resolve(null);
+  use("downloads").then(d => downloads = d);
+  db = await use("db");
+  if (!db){
+    loaded.questions = true; onReady();
+    return notice("เปิดฐานข้อมูลไม่ได้ ตรวจการเชื่อมต่ออินเทอร์เน็ตแล้วเปิดใหม่ ข้อมูลที่พิมพ์ตอนนี้จะไม่ถูกบันทึก", true);
+  }
+  const slow = setTimeout(() => notice("ยังโหลดข้อมูลไม่ได้ ข้อมูลที่เห็นอาจไม่ล่าสุด", true), 10000);
+  const fresh = new Set();
+  ["questions","replies","files"].forEach(name => {
+    db.collection(name).limit(1000).onSnapshot(snap => {
+      const rows = snap.docs.map(d => ({...d.data(), id:d.id}));
+      state[name] = name === "questions" ? rows.filter(q => q.text) : rows.sort((a,b) => a.seq - b.seq || a.id.localeCompare(b.id));
+      loaded[name] = true;
+      if (!snap.metadata.fromCache) fresh.add(name);
+      if (fresh.size === 3){ clearTimeout(slow); if ($("notice").textContent.startsWith("ยังโหลด")) notice(""); }
+      if (loaded.questions && loaded.replies && loaded.files) onReady();
+      later();
+    }, () => notice("โหลดข้อมูลไม่สำเร็จ เปิดหน้านี้ใหม่อีกครั้ง", true));
+  });
+  setInterval(render, 600000);
+}
+document.addEventListener("DOMContentLoaded", () => window.claude?.hot?.ready ? window.claude.hot.ready(d => init(d || {})) : init(window.claude?.hot?.data ?? {}));
+</script>
+
+<script>
+"use strict";
+/* ---------- Excel export ---------- */
+const ARGB = {red:"FFF6C4C4",yellow:"FFFBE7A1",orange:"FFFBD3AD",blue:"FFC7DCFA",magenta:"FFF5CBE3",green:"FFC4E9C6",teal:"FFBFE8E2",purple:"FFDED0F6",gray:"FFE1E3E6"};
+const solid = argb => ({type:"pattern",pattern:"solid",fgColor:{argb}});
+const xdate = d => isDate(d) ? new Date(d + "T00:00:00Z") : (d || null);
+const DFMT = "d mmm yyyy;;";
+const last = 1003; /* Questions data: rows 5-1003 (999). Replies/Files: rows 2-1000. */
+const QR = c => "Questions!$" + c + "$5:$" + c + "$" + last;
+const RR = c => "Replies!$" + c + "$2:$" + c + "$1000";
+const FR = c => "Files!$" + c + "$2:$" + c + "$1000";
+
+function loadExcelJS(){
+  if (window.ExcelJS) return Promise.resolve();
+  return new Promise((ok, no) => document.head.append(el("script",{src:"https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js",onload:ok,onerror:e => { e.target.remove(); no(new Error("load")); }})));
+}
+function header(ws, rowNo, cols){
+  cols.forEach(([,name,px,f],i) => {
+    const c = ws.getCell(rowNo, i + 1);
+    c.value = name; c.font = {bold:true};
+    c.fill = solid((f || "").includes("a") ? "FFC9CDD2" : "FFF3F3F3");
+    c.alignment = {vertical:"middle",wrapText:true};
+    ws.getColumn(i + 1).width = px / 7;
+  });
+}
+function bodyCell(ws, addr, value, o){
+  const c = ws.getCell(addr);
+  if (value !== null && value !== undefined && value !== "") c.value = value;
+  c.alignment = {vertical:"top",wrapText:!!o.wrap};
+  if (o.auto) c.fill = solid("FFE8EAED"); else c.protection = {locked:false};
+  if (o.fmt) c.numFmt = o.fmt;
+  if (o.list) c.dataValidation = {type:"list",allowBlank:true,formulae:[o.list],showErrorMessage:true};
+  return c;
+}
+const listOf = l => '"' + l.map(x => x[0]).join(",") + '"';
+function colorRules(ws, range, list){
+  const first = range.split(":")[0].replace(/^([A-Z]+)/, "$$$1");
+  ws.addConditionalFormatting({ref:range, rules:list.map(([v,color],i) => ({type:"expression",priority:i+1,formulae:[first + '="' + v + '"'],style:{fill:{type:"pattern",pattern:"solid",bgColor:{argb:ARGB[color]}}}}))});
+}
+const jiraFormula = r => {
+  const after = (mark, stop) => { const m = `MID(E${r},SEARCH("${mark}",E${r})+${mark.length},60)`; return `LEFT(${m},FIND("${stop}",${m}&"${stop}")-1)`; }; /* FIND: SEARCH would read ? as a wildcard */
+  return `IF(ISNUMBER(SEARCH("http",E${r})),HYPERLINK(TRIM(E${r}),IFERROR(${after("browse/","?")},IFERROR(${after("selectedIssue=","&")},"เปิด"))&" ↗"),"")`;
+};
+const latest = (r, col, none) => `IF(A${r}="","",IFERROR(LOOKUP(2,1/((${RR("A")}=A${r})*((${RR("B")}="ตอบ Dev")+(${RR("B")}="Final Answer"))),${RR(col)})${col === "E" ? "" : '&""'},"${none}"))`;
+
+async function buildWorkbook(){
+  const wb = new ExcelJS.Workbook();
+  wb.calcProperties.fullCalcOnLoad = true;
+  const qs = state.questions, maxNo = Math.max(0, ...qs.map(q => +q.id.slice(2) || 0));
+
+  const q = wb.addWorksheet("Questions",{views:[{state:"frozen",xSplit:1,ySplit:4,zoomScale:100}]});
+  header(q, 4, QCOLS);
+  q.getCell("B1").value = "Jira: ก็อปลิงก์การ์ดมาวางในคอลัมน์ Jira Link ได้เลย";
+  q.getCell("B2").value = {formula:`"คำถามค้าง "&(COUNTIF(${QR("A")},"Q-*")-COUNTIF(${QR("C")},"Solved"))&" ข้อ  •  ปิดแล้ว "&COUNTIF(${QR("C")},"Solved")&" ข้อ"`, result:summary()};
+  q.getCell("C2").value = "🔒 ช่องสีเทา = สูตรอัตโนมัติ ห้ามกรอก";
+  ["B2","C2"].forEach(a => { q.getCell(a).font = {bold:true}; q.getCell(a).fill = solid("FFE8EAED"); });
+  const firstEmpty = 5 + qs.length;
+  for (let r = 5; r <= last; r++){
+    const x = qs[r - 5], d = x ? derive(x) : null;
+    const f = (formula, result) => ({formula, result: x ? result : ""});
+    const vals = {
+      A: x ? x.id : f(`IF(B${r}="","","Q-"&TEXT(${maxNo}+COUNTA($B$${firstEmpty}:B${r}),"000"))`),
+      B: x?.text, C: x?.status, D: x?.designer, E: x?.jira,
+      F: f(jiraFormula(r), x && safeUrl(x.jira) ? jiraKey(x.jira) + " ↗" : ""),
+      G: x?.priority, H: x?.dev, I: x && xdate(x.asked), J: x?.feature, K: x?.sprint,
+      L: f(latest(r,"C",NOANSWER), d?.answer), M: f(latest(r,"D",""), d?.answerBy), N: f(latest(r,"E",""), d && (xdate(d.answerDate) || "")),
+      O: f(`IF(A${r}="","",COUNTIF(${RR("A")},A${r}))`, d?.rounds), P: f(`IF(A${r}="","",COUNTIF(${FR("A")},A${r}))`, d?.files),
+      Q: f(`IF(OR(A${r}="",I${r}=""),"",IF(C${r}="Solved",IF(S${r}="","",S${r}-I${r}),TODAY()-I${r}))`, d?.age),
+      R: x?.related, S: x && xdate(x.closed), T: x?.remark};
+    QCOLS.forEach(([col,,,flag]) => bodyCell(q, col + r, vals[col], {
+      auto:(flag || "").includes("a"), wrap:(flag || "").includes("w"),
+      fmt:"INS".includes(col) ? DFMT : col === "Q" ? "0" : null,
+      list: col === "C" ? listOf(STATUS) : col === "G" ? listOf(PRIORITY) : col === "J" ? listOf(FEATURE) : null}));
+  }
+  colorRules(q, "C5:C" + last, STATUS); colorRules(q, "G5:G" + last, PRIORITY); colorRules(q, "J5:J" + last, FEATURE);
+  q.addConditionalFormatting({ref:"Q5:Q" + last, rules:[{type:"expression",priority:1,formulae:['AND(ISNUMBER($Q5),$Q5>2,$C5<>"Solved")'],style:{fill:{type:"pattern",pattern:"solid",bgColor:{argb:ARGB.red}}}}]});
+  q.autoFilter = "A4:T" + last;
+
+  const rp = wb.addWorksheet("Replies",{views:[{state:"frozen",ySplit:1,zoomScale:100}]});
+  header(rp, 1, RCOLS);
+  for (let r = 2; r <= 1000; r++){
+    const x = state.replies[r - 2], qx = x && findQ(x.qid);
+    const vals = {A:x?.qid, B:x?.type, C:x?.detail, D:x?.by, E:x && xdate(x.date), F:x?.waiting, G:x?.link,
+      H:{formula:`IF(A${r}="","",COUNTIF($A$2:A${r},A${r}))`, result:x ? repliesOf(x.qid).indexOf(x) + 1 : ""},
+      I:{formula:`IF(A${r}="","",IFERROR(INDEX(${QR("B")},MATCH(A${r},${QR("A")},0)),"— ไม่พบ ID —"))`, result:x ? (qx ? qx.text : "— ไม่พบ ID —") : ""}};
+    RCOLS.forEach(([col,,,flag]) => bodyCell(rp, col + r, vals[col], {auto:(flag || "").includes("a"), wrap:"CI".includes(col), fmt:col === "E" ? DFMT : null,
+      list: col === "A" ? QR("A") : col === "B" ? listOf(RTYPE) : null}));
+  }
+  colorRules(rp, "B2:B1000", RTYPE);
+
+  const fl = wb.addWorksheet("Files",{views:[{state:"frozen",ySplit:1,zoomScale:100}]});
+  header(fl, 1, FCOLS.slice(0,6));
+  for (let r = 2; r <= 1000; r++){
+    const x = state.files[r - 2];
+    const vals = {A:x?.qid, B:x?.type, C:x?.name, D:x && (safeUrl(x.link) ? {text:x.link,hyperlink:safeUrl(x.link)} : x.link), E:x?.by, F:x && xdate(x.date)};
+    FCOLS.slice(0,6).forEach(([col]) => bodyCell(fl, col + r, vals[col], {wrap:col === "C", fmt:col === "F" ? DFMT : null, list: col === "A" ? QR("A") : col === "B" ? listOf(FTYPE) : null}));
+  }
+  colorRules(fl, "B2:B1000", FTYPE);
+
+  const h = wb.addWorksheet("History Log",{views:[{zoomScale:100}]}) /* Excel reserves the name History */;
+  HW.forEach((px,i) => h.getColumn(i + 1).width = px / 7);
+  const sel = findQ(hid) || qs[0], info = historyInfo(sel);
+  h.getCell("A1").value = "เลือก ID →"; h.getCell("A1").font = {bold:true};
+  bodyCell(h, "B1", sel ? sel.id : "", {list:QR("A")}).fill = solid(ARGB.yellow);
+  const pick = col => `INDEX(${QR(col)},MATCH($B$1,${QR("A")},0))`;
+  const forms = [`IFERROR(${pick("B")}&"","⚠ ไม่พบ ID นี้")`, `IFERROR(${pick("C")}&"","")`, `IFERROR(${pick("D")}&"","")`,
+    `IFERROR(${pick("H")}&"  •  "&TEXT(${pick("I")},"d mmm yyyy"),"")`, `IFERROR(${pick("J")}&"","")`, `IFERROR(${pick("K")}&"","")`,
+    `IFERROR(IF(ISNUMBER(SEARCH("http",${pick("E")})),HYPERLINK(TRIM(${pick("E")}),${pick("E")}),${pick("E")}&""),"")`,
+    `IFERROR(IF(${pick("Q")}&""="",IF($B$3="Solved","— ยังไม่ได้ใส่วันที่ปิด","—"),${pick("Q")}&" วัน"),"")`];
+  info.forEach(([k,v],i) => {
+    h.getCell("A" + (i+2)).value = k; h.getCell("A" + (i+2)).font = {bold:true};
+    bodyCell(h, "B" + (i+2), {formula:forms[i], result:v || ""}, {auto:true, wrap:true});
+  });
+  ["รอบ","รายละเอียด (Timeline)","ประเภท","ผู้ตอบ","วันที่","","ประเภทไฟล์","ชื่อไฟล์","ลิงก์"].forEach((t,i) => { if (!t) return; const c = h.getCell(11, i + 1); c.value = t; c.font = {bold:true}; c.fill = solid("FFF3F3F3"); });
+  const reps = sel ? repliesOf(sel.id) : [], files = sel ? filesOf(sel.id) : [];
+  for (let k = 1; k <= MAX; k++){
+    const r = k + 11, x = reps[k-1], f = files[k-1];
+    const match = col => `IF($A${r}="","",INDEX(${RR(col)},MATCH(1,INDEX((${RR("A")}=$B$1)*(${RR("H")}=$A${r}),0),0))${col === "E" ? "" : '&""'})`;
+    const nth = col => `IF(COUNTIF(${FR("A")},$B$1)>=${k},INDEX(${FR(col)},_xlfn.AGGREGATE(15,6,(ROW(${FR("A")})-1)/(${FR("A")}=$B$1),${k}))&"",${k === 1 && col === "B" ? '"ไม่มีไฟล์แนบ"' : '""'})`;
+    const cells = {
+      A:{formula:`IF(COUNTIF(${RR("A")},$B$1)>=${k},${k},"")`, result:x ? k : ""},
+      B:{formula:k === 1 ? `IF($A${r}="","ยังไม่มีประวัติ",${match("C").slice(`IF($A${r}="","",`.length)}` : match("C"), result:x ? x.detail : (k === 1 ? "ยังไม่มีประวัติ" : "")},
+      C:{formula:match("B"), result:x?.type || ""}, D:{formula:match("D"), result:x?.by || ""}, E:{formula:match("E"), result:(x && xdate(x.date)) || ""},
+      G:{formula:nth("B"), result:f?.type || (k === 1 ? "ไม่มีไฟล์แนบ" : "")}, H:{formula:nth("C"), result:f?.name || ""}, I:{formula:nth("D"), result:f?.link || ""}};
+    for (const col in cells) bodyCell(h, col + r, cells[col], {auto:true, wrap:"BH".includes(col), fmt:col === "E" ? DFMT : null});
+  }
+  h.addConditionalFormatting({ref:"C12:C" + (MAX + 11), rules:[["ถามต่อ (Dev)","red"],...RTYPE.slice(1)].map(([v,c],i) => ({type:"expression",priority:i+1,formulae:['$C12="' + v + '"'],style:{fill:{type:"pattern",pattern:"solid",bgColor:{argb:ARGB[c]}}}}))});
+
+  const g = wb.addWorksheet("Guide",{views:[{zoomScale:100}]});
+  g.getColumn(1).width = 28; g.getColumn(2).width = 100;
+  const add = (a, b, argb, head) => { const row = g.addRow([a,b]); row.alignment = {wrapText:true,vertical:"top"}; if (argb) row.getCell(1).fill = solid(argb); if (head){ row.font = {bold:true}; row.getCell(1).fill = row.getCell(2).fill = solid("FFF3F3F3"); } };
+  add("ขั้นตอน","วิธีใช้",null,true); GUIDE.forEach(([a,b]) => add(a,b)); add("","");
+  add("Status (Questions)","ความหมาย",null,true); STATUS.forEach(([a,c,b]) => add(a,b,ARGB[c])); add("","");
+  add("ประเภท (Replies)","ใช้เมื่อไหร่",null,true); RTYPE.forEach(([a,c,b]) => add(a,b,ARGB[c]));
+
+  const allow = {selectLockedCells:true,selectUnlockedCells:true,formatColumns:true,formatRows:true,autoFilter:true};
+  await q.protect("", allow); await rp.protect("", allow); await h.protect("", allow);
+  return wb;
+}
+async function exportExcel(){
+  if (!loaded.questions || !loaded.replies || !loaded.files) return notice("ข้อมูลยังโหลดไม่ครบ รอสักครู่แล้วกดอีกครั้ง");
+  if (!downloads) return notice("หน้านี้ยังดาวน์โหลดไฟล์ไม่ได้ในมุมมองนี้ เปิดหน้านี้ใหม่แล้วลองอีกครั้ง", true);
+  const btn = $("export"); btn.disabled = true; btn.textContent = "กำลังสร้างไฟล์…";
+  try{
+    await loadExcelJS();
+    const wb = await buildWorkbook();
+    const data = new Blob([await wb.xlsx.writeBuffer()]);
+    await downloads.save({filename:"Sprint Dev QA Log - UXUI " + today() + ".xlsx", data});
+  } catch(e){
+    if (e.code !== "declined") notice("Export ไม่สำเร็จ ลองอีกครั้ง");
+  } finally{ btn.disabled = false; btn.textContent = "Export Excel"; }
+}
+</script>
+</body>
+</html>
